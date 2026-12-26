@@ -17,6 +17,9 @@ function sendJson(request, response, status, data) {
 }
 
 const server = createServer(async (request, response) => {
+  // Шлях з рядком запиту (`/api/alerts?x=1`) не має перетворюватись на 404.
+  const pathname = new URL(request.url, 'http://internal').pathname
+
   if (request.method === 'OPTIONS') {
     const origin = request.headers.origin
     if (allowedOrigin === '*' || origin === allowedOrigin) {
@@ -30,12 +33,12 @@ const server = createServer(async (request, response) => {
     return
   }
 
-  if (request.method === 'GET' && request.url === '/health') {
+  if (request.method === 'GET' && pathname === '/health') {
     sendJson(request, response, 200, { status: 'ok' })
     return
   }
 
-  if (request.method === 'GET' && request.url === '/api/alerts') {
+  if (request.method === 'GET' && pathname === '/api/alerts') {
     try {
       sendJson(request, response, 200, await getAlertsFeed())
     } catch {
