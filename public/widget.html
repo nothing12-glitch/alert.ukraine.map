@@ -489,8 +489,10 @@
             ` title="${copy.eyebrow}" loading="lazy" style="border:0;border-radius:6px"></iframe>`
         }
 
+        // «input», а не лише «change»: код iframe має оновлюватися, ще коли розмір
+        // лише набирають у полі, а не після втрати фокуса.
         document.querySelectorAll('#builder select, #builder input').forEach((field) =>
-          field.addEventListener('change', buildCode))
+          field.addEventListener('input', buildCode))
         document.getElementById('copyCode').addEventListener('click', async () => {
           buildCode()
           try {
