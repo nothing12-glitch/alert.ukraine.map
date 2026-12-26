@@ -27,3 +27,6 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# Кеш сирого Overpass-експорту для sync:raion-paths (великі JSON, не для git)
+scripts/.cache/

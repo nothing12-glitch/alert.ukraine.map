@@ -26,6 +26,8 @@ import {
 } from 'lucide-react'
 import ukraineMap from '@svg-maps/ukraine'
 import UkraineMap from './UkraineMap'
+import { raionShapes } from './ukraine-raion-shapes'
+import type { RaionShape } from './ukraine-raion-shapes'
 import { exportMapImage } from './export-map-image'
 import {
   alertTypeLabel,
@@ -313,6 +315,9 @@ type RegionSummary = {
 
 type Threat = { kind: ThreatKind; level: ThreatLevel }
 
+export type RaionOverlayItem = { name: string; d: string; level: ThreatLevel; kind: ThreatKind }
+export type RaionOverlay = { items: RaionOverlayItem[]; allMatched: boolean }
+
 // Найгірша загроза scope: спочатку за типом, у межах одного типу — за рівнем.
 function worstThreat(current: Threat | undefined, alert: OfficialAlert): Threat {
   const kind = getThreatKind(alert)
@@ -464,6 +469,41 @@ const regionIdByLocation = new Map<string, string>(
 function getAlertRegionId(alert: OfficialAlert) {
   return regionIdByLocation.get(normalizeLocation(alert.region || alert.location))
     ?? regionIdByLocation.get(normalizeLocation(alert.location))
+}
+
+// Контури районів (після реформи 2020) та індекси назв: стріч оголошує тривогу
+// іменем району або територіальної громади, тож мапа фарбує конкретну частину
+// області, а не всю область, коли вдалося зіставити назву з контуром.
+function raionBaseName(normalized: string) {
+  return normalized
+    .replace(/ район$/, '')
+    .replace(/ (територіальна |міська |селищна |сільська )?громада$/, '')
+    .replace(/ськ(ий|а|е|і)$/, 'ськ')
+}
+
+const raionsByRegionId = new Map<string, RaionShape[]>()
+const raionByNormalName = new Map<string, RaionShape>()
+const raionBaseByShape = new Map<RaionShape, string>()
+
+for (const shape of raionShapes) {
+  const norm = normalizeLocation(shape.name)
+  raionByNormalName.set(norm, shape)
+  raionBaseByShape.set(shape, raionBaseName(norm))
+  const list = raionsByRegionId.get(shape.id)
+  if (list) list.push(shape)
+  else raionsByRegionId.set(shape.id, [shape])
+}
+
+function findRaionShape(regionId: string, location: string) {
+  const norm = normalizeLocation(location)
+  const direct = raionByNormalName.get(norm)
+  if (direct) return direct
+  const base = raionBaseName(norm)
+  if (base === norm) return null
+  for (const shape of raionsByRegionId.get(regionId) ?? []) {
+    if (raionBaseByShape.get(shape) === base) return shape
+  }
+  return null
 }
 
 function readStored<T>(key: string, fallback: T): T {
@@ -925,6 +965,26 @@ function App() {
       return count ? [[region.id, count]] : []
     }),
   ) as Record<string, number>
+  // Для часткових областей збираємо зіставлені райони з найгіршою загрозою в кожному.
+  const raionOverlays = Object.fromEntries(
+    regions.flatMap((region): [string, RaionOverlay][] => {
+      const summary = summaries[region.id]
+      if (!summary?.partialLevel || !summary.raions.length) return []
+      const byShape = new Map<RaionShape, Threat>()
+      let matched = 0
+      for (const alert of summary.raions) {
+        const shape = findRaionShape(region.id, alert.location)
+        if (!shape) continue
+        matched += 1
+        byShape.set(shape, worstThreat(byShape.get(shape), alert))
+      }
+      if (!matched) return []
+      return [[region.id, {
+        items: [...byShape.entries()].map(([shape, threat]) => ({ name: shape.name, d: shape.d, level: threat.level, kind: threat.kind })),
+        allMatched: matched === summary.raions.length,
+      }]]
+    }),
+  ) as Record<string, RaionOverlay>
   // «Відбій» тримаємо деякий час після зняття тривоги: так видно, що область щойно
   // відійшла, а не просто не має даних. Ті самі зміни дають імпульс на мапі.
   useEffect(() => {
@@ -1447,6 +1507,7 @@ function App() {
               levels={regionLevels}
               kinds={regionKinds}
               labels={regionLabels}
+              raionOverlays={raionOverlays}
               selectedId={selectedId}
               focusRequest={focusRequest}
               pulse={pulse}

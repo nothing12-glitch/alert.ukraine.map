@@ -3,6 +3,7 @@ import type { CSSProperties, PointerEvent as ReactPointerEvent } from 'react'
 import { Minus, Plus, RotateCcw } from 'lucide-react'
 import { useI18n } from './i18n-context'
 import { cachedBand } from './outline-band'
+import type { RaionOverlay } from './App'
 import type { AlertState, Pulse, ThreatKind, ThreatLevel } from './map-types'
 
 type MapRegion = { id: string; title: string; path: string }
@@ -14,6 +15,7 @@ type Props = {
   levels: Record<string, ThreatLevel>
   kinds: Record<string, ThreatKind>
   labels: Record<string, string>
+  raionOverlays: Record<string, RaionOverlay>
   selectedId: string | null
   focusRequest: { regionId: string; token: number } | null
   pulse: Pulse
@@ -78,6 +80,7 @@ export default function UkraineMap({
   levels,
   kinds,
   labels,
+  raionOverlays,
   selectedId,
   focusRequest,
   pulse,
@@ -326,6 +329,15 @@ export default function UkraineMap({
           <pattern id="district-hatch" width={hatchTile} height={hatchTile} patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
             <line x1="0" y1="0" x2="0" y2={hatchTile} strokeWidth={3.4 * hatchScale} className="hatch-line" />
           </pattern>
+          {/* Районні контури обрізаємо межею області: навіть якщо підгонка проєкції
+              десь на кілометр повзме, за межі області фарба не вийде. */}
+          {regions
+            .filter((region) => raionOverlays[region.id]?.items.length)
+            .map((region) => (
+              <clipPath key={`raion-clip-${region.id}`} id={`raion-clip-${region.id}`}>
+                <path d={region.path} />
+              </clipPath>
+            ))}
         </defs>
 
         {regions.map((region) => {
@@ -342,7 +354,7 @@ export default function UkraineMap({
               ref={(node) => {
                 pathRefs.current[region.id] = node
               }}
-              className={`region-shape state-${state}${level ? ` level-${level}` : ''}${kind ? ` kind-${kind}` : ''}${isSelected ? ' is-selected' : ''}`}
+              className={`region-shape state-${state}${level ? ` level-${level}` : ''}${kind ? ` kind-${kind}` : ''}${isSelected ? ' is-selected' : ''}${raionOverlays[region.id]?.items.length ? ' has-raions' : ''}`}
               d={region.path}
               role="button"
               tabIndex={0}
@@ -367,10 +379,28 @@ export default function UkraineMap({
         })}
 
         {regions
-          .filter((region) => statuses[region.id] === 'partial')
+          .filter((region) => statuses[region.id] === 'partial' && !raionOverlays[region.id]?.allMatched)
           .map((region) => (
             <path key={`hatch-${region.id}`} className="region-hatch" d={region.path} fill="url(#district-hatch)" aria-hidden="true" />
           ))}
+
+        {regions.map((region) => {
+          const overlay = raionOverlays[region.id]
+          if (!overlay?.items.length) return null
+          return (
+            <g key={`raions-${region.id}`} className="raion-layer" clipPath={`url(#raion-clip-${region.id})`} aria-hidden="true">
+              {overlay.items.map((item) => (
+                <path
+                  key={item.name}
+                  className={`raion-shape level-${item.level} kind-${item.kind}`}
+                  d={item.d}
+                >
+                  <title>{item.name}</title>
+                </path>
+              ))}
+            </g>
+          )
+        })}
 
         {pulseRings.map((ring) => (
           <path

@@ -520,6 +520,23 @@
   stroke: var(--map-hatch);
 }
 
+/* Коли відомо, які саме райони під тривогаю, область підсвічуємо блідим тлом,
+   а насиченим кольором малюємо лише контури районів (накладка, обрізана межею області). */
+.region-shape.state-partial.has-raions {
+  fill: color-mix(in srgb, var(--region-color, var(--map-active)) 30%, var(--map-clear));
+}
+
+.raion-layer {
+  pointer-events: none;
+}
+
+.raion-shape {
+  fill: var(--region-color, var(--map-active));
+  fill-opacity: 0.88;
+  stroke: color-mix(in srgb, var(--region-color, var(--map-active)) 55%, #101010);
+  stroke-width: calc(1.1px * var(--zoom-scale, 1));
+}
+
 .region-shape.state-unknown {
   fill: var(--map-unknown);
 }
