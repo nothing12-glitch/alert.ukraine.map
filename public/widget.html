@@ -330,6 +330,7 @@
       document.title = `${copy.eyebrow} · alert.ukraine.map`
 
       const pad = (value) => String(value).padStart(2, '0')
+      const kyivClock = new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Kyiv' })
 
       function snapshotName(offsetMinutes) {
         const date = new Date(Date.now() + offsetMinutes * 60_000)
@@ -408,7 +409,9 @@
         const stamp = document.getElementById('stamp')
         const age = minutesSince(feed?.fetchedAt)
         const clock = new Date(feed?.fetchedAt ?? Date.now())
-        const label = `${pad(clock.getHours())}:${pad(clock.getMinutes())}`
+        // Час джерела показуємо київський, як і головна мапа: у віджеті-iframe з іншої
+        // країни локальна «годинникова» пара робила б знімок молодшим або старшим за правду.
+        const label = kyivClock.format(clock)
         stamp.textContent = feed ? (age * 60_000 > STALE_AFTER_MS ? t('stale', { time: label }) : t('received', { time: label })) : ''
         stamp.classList.toggle('is-stale', age * 60_000 > STALE_AFTER_MS)
 
@@ -496,7 +499,17 @@
       }
 
       refresh()
-      window.setInterval(refresh, REFRESH_MS)
+      // Прихована вкладка не потребує свіжості щопів хвилини: джерело все одно
+      // мовчатиме до повернення користувача, а заряд віндавтову хтось має й жити.
+      let refreshTimer = window.setInterval(refresh, REFRESH_MS)
+      document.addEventListener('visibilitychange', () => {
+        if (document.hidden) {
+          window.clearInterval(refreshTimer)
+        } else {
+          refresh()
+          refreshTimer = window.setInterval(refresh, REFRESH_MS)
+        }
+      })
     </script>
   </body>
 </html>
