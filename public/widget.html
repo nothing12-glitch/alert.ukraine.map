@@ -341,7 +341,10 @@
         let lastError
         for (const url of urls) {
           try {
-            const response = await fetch(url, { headers: { Accept: 'application/json' } })
+            // Рухомий alerts.json переписується, тож беремо його попри п'ятихвилинний
+            // кеш raw: інакше єдиний вцілий знімок міг би відстати за межу «свіжості».
+            const cache = url.endsWith('alerts.json') ? 'no-store' : 'default'
+            const response = await fetch(url, { headers: { Accept: 'application/json' }, cache })
             if (!response.ok) throw new Error(`HTTP ${response.status}`)
             const feed = await response.json()
             if (!Array.isArray(feed.alerts) || !feed.fetchedAt) throw new Error('bad feed')
