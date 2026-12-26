@@ -401,10 +401,12 @@
         document.getElementById('eyebrow').textContent =
           onlyRegion ? `${copy.eyebrow} · ${onlyRegion}` : copy.eyebrow
 
-        const word = regionWord(entries.length)
+        // Заголовок про червоний рівень має рахувати червоні області, а не всі:
+        // інакше «Червоний рівень у 5 регіонах» бреше, коли червона лише одна.
+        const yellow = entries.length - red
         document.getElementById('headline').textContent = red > 0
-          ? t('red', { n: entries.length, w: word })
-          : entries.length ? t('yellow', { n: entries.length, w: word }) : copy.clear
+          ? t('red', { n: red, w: regionWord(red) })
+          : yellow ? t('yellow', { n: yellow, w: regionWord(yellow) }) : copy.clear
 
         const stamp = document.getElementById('stamp')
         const age = minutesSince(feed?.fetchedAt)
