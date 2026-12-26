@@ -237,6 +237,8 @@ export default function UkraineMap({
     const handleKey = (event: KeyboardEvent) => {
       const target = event.target as HTMLElement | null
       if (target && (/^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName) || target.isContentEditable)) return
+      // Ctrl/Cmd + «+ − 0» — це масштаб браузера: відбирати його в користувача некоректно.
+      if (event.ctrlKey || event.metaKey || event.altKey) return
       if (event.key === '+' || event.key === '=') {
         event.preventDefault()
         zoomBy(ZOOM_STEP)

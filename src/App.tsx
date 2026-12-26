@@ -1126,7 +1126,7 @@ function App() {
         return
       }
       if (isTyping) return
-      if (event.key === '/') {
+      if (event.key === '/' && !event.ctrlKey && !event.metaKey && !event.altKey) {
         event.preventDefault()
         searchRef.current?.focus()
       }
