@@ -78,11 +78,13 @@ function worstLevel(current, next) {
 }
 
 function summarizeAlertLevels(levels) {
-  let alertLevel = 'red'
+  const entries = Array.isArray(levels) ? levels : []
+  // Жовтий лише тоді, коли кожен переданий рівень жовтий: червоний усередині
+  // області скасовується нею ж. Порожній список — невідомий рівень, і знову червоний.
+  let alertLevel = entries.length && entries.every((level) => String(level.alertLevel ?? '').toLowerCase() === 'yellow') ? 'yellow' : 'red'
   let startedAtIso = ''
 
-  for (const level of levels ?? []) {
-    if (String(level.alertLevel ?? '').toLowerCase() !== 'yellow') alertLevel = 'red'
+  for (const level of entries) {
     const createdAt = String(level.createdAt ?? '')
     if (createdAt && (!startedAtIso || new Date(createdAt) < new Date(startedAtIso))) startedAtIso = createdAt
   }
