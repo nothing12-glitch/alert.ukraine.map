@@ -368,6 +368,10 @@ function daySnapshot(alerts: OfficialAlert[]) {
 // а занадто старі зрізи відсікаються. Якщо нічого не змінилось — повертаємо той самий
 // масив, щоб дарма не писати в localStorage на кожному опитуванні.
 function appendHourlySample(samples: HourlySample[], sample: HourlySample) {
+  // Резервний alerts.json може прийти старішим за вже намальовану хвилину:
+  // такий зріз пропускаємо, інакше графік розсиплеться поза порядком осі.
+  const newest = samples[samples.length - 1]
+  if (newest && sample.minute < newest.minute) return samples
   const recent = samples.filter((item) => item.minute > sample.minute - hourlyBucketCount)
   const last = recent[recent.length - 1]
   if (last?.minute !== sample.minute) return [...recent, sample]
@@ -618,7 +622,7 @@ function HourlySparkline({ samples, lang }: { samples: HourlySample[]; lang: Lan
   return (
     <svg className="hourly-spark" viewBox="0 0 100 24" preserveAspectRatio="none" role="img" aria-label={translate(lang, 'spark.aria')}>
       {samples.filter((sample) => sample.minute >= firstMinute).map((sample) => {
-        const x = (sample.minute - firstMinute) * slot
+        const x = Math.min((sample.minute - firstMinute) * slot, 100 - barWidth)
         const redHeight = (sample.red / peak) * 24
         const yellowHeight = ((sample.active - sample.red) / peak) * 24
 
