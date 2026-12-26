@@ -1117,6 +1117,11 @@ function App() {
       const target = event.target as HTMLElement | null
       const isTyping = Boolean(target && (/^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName) || target.isContentEditable))
       if (event.key === 'Escape') {
+        // Toast поверх усього: перший Escape знімає його, а не вибір області.
+        if (toast) {
+          setToast(null)
+          return
+        }
         if (isTyping) {
           target?.blur()
           setSearch('')
@@ -1133,7 +1138,7 @@ function App() {
     }
     window.addEventListener('keydown', handleKey)
     return () => window.removeEventListener('keydown', handleKey)
-  }, [])
+  }, [toast])
 
   const toggleNotifications = async () => {
     if (notificationsEnabled) {
