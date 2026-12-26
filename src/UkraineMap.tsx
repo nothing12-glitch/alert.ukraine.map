@@ -202,7 +202,10 @@ export default function UkraineMap({
       event.preventDefault()
       const anchor = toSvgPoint(svg, event.clientX, event.clientY)
       const current = viewportRef.current
-      animateTo(scaleViewport(current, base, current.width * Math.exp(event.deltaY * 0.0015), anchor), WHEEL_DURATION)
+      // Firefox і миші з рядковим режимом дають deltaY ≈ 3 за прокрутку: без нормалізації
+      // до одиниць-ряда мапа ледь ворушилась, тоді як у Chrome жест був повноцінним.
+      const pixels = event.deltaMode === 0 ? event.deltaY : Math.sign(event.deltaY) * 100
+      animateTo(scaleViewport(current, base, current.width * Math.exp(pixels * 0.0015), anchor), WHEEL_DURATION)
     }
 
     stage.addEventListener('wheel', handleWheel, { passive: false })
