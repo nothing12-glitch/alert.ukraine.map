@@ -581,6 +581,13 @@ export function zoneClockAt(minute5: number, offsetMinutes: number): string {
   return `${String(Math.floor(total / 60)).padStart(2, '0')}:${String(total % 60).padStart(2, '0')}`
 }
 
+// Тикаючий годинник верхньої панелі: HH:MM:SS у вибраному часовому поясі.
+export function zoneClockSeconds(atMs: number, offsetMinutes: number): string {
+  const shifted = new Date(atMs + offsetMinutes * 60_000)
+  const pad = (value: number) => String(value).padStart(2, '0')
+  return `${pad(shifted.getUTCHours())}:${pad(shifted.getUTCMinutes())}:${pad(shifted.getUTCSeconds())}`
+}
+
 // Безперервні сесії тривоги області: суміжні кошики (5-хв крок) злипаються в одну.
 export function alertSessions(buckets: DayBucket[], regionId: string): AlertSession[] {
   const sessions: AlertSession[] = []
@@ -1178,6 +1185,7 @@ function App() {
   const shortcutsCloseRef = useRef<HTMLButtonElement>(null)
   const [imageState, setImageState] = useState<'idle' | 'busy' | 'error'>('idle')
   const [tickAt, setTickAt] = useState(() => Date.now())
+  const [clockAt, setClockAt] = useState(() => Date.now())
   const [search, setSearch] = useState('')
   const searchRef = useRef<HTMLInputElement>(null)
   const regionListRef = useRef<HTMLDivElement>(null)
@@ -1325,7 +1333,11 @@ function App() {
   // Тривалість тривог показуємо від часу джерела, тож перемальовуємо її періодично.
   useEffect(() => {
     const timer = window.setInterval(() => setTickAt(Date.now()), 30_000)
-    return () => window.clearInterval(timer)
+    const clock = window.setInterval(() => setClockAt(Date.now()), 1_000)
+    return () => {
+      window.clearInterval(timer)
+      window.clearInterval(clock)
+    }
   }, [])
 
   const applyFeed = useCallback(({ feed, fromCache, misses }: FeedReadResult) => {
@@ -1805,6 +1817,7 @@ function App() {
   }), [compareIds, lang, clearedIds, statuses, regionLevels, dangerById, dayStats, summaries])
   const tzOffset = timeZone === 'local' ? -new Date(tickAt).getTimezoneOffset() : 0
   const tzSuffix = timeZone === 'local' ? t('time.local') : 'UTC'
+  const clockOffset = timeZone === 'local' ? -new Date(clockAt).getTimezoneOffset() : 0
   const dayRanking = useMemo(() => Object.entries(dayStats.minutes)
     .map(([id, minutes]) => ({ id, minutes, red: dayStats.redById[id] ?? 0 }))
     .filter((item) => item.minutes > 0)
@@ -2172,6 +2185,7 @@ function App() {
           <span className={`connection-dot connection-${connection === 'error' || !isFresh ? 'error' : connection}`} />
           {isOffline && <WifiOff size={13} />}
           <span>{isOffline ? t('pwa.offline') : !isFresh ? t('conn.stale') : connection === 'live' ? t('conn.polling') : connection === 'error' ? t('conn.offline') : t('conn.connecting')}</span>
+          <span className="topbar-clock" aria-hidden="true">{zoneClockSeconds(clockAt, clockOffset)} <small>{tzSuffix}</small></span>
         </div>
       </header>
 

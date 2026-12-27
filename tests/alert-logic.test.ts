@@ -41,6 +41,7 @@ import {
   worstDayIndex,
   worstThreat,
   zoneClockAt,
+  zoneClockSeconds,
   type ActivityEvent,
   type OfficialAlert,
   type ToastEvent,
@@ -768,5 +769,16 @@ describe('topRaions', () => {
   it('carries the region id for navigation', () => {
     const [entry] = topRaions([makeAlert({ location: 'Лубни' })])
     expect(entry.regionId).toBe('poltava')
+  })
+})
+
+describe('zoneClockSeconds', () => {
+  it('renders UTC time with seconds', () => {
+    expect(zoneClockSeconds(Date.UTC(2026, 11, 27, 5, 3, 7), 0)).toBe('05:03:07')
+  })
+
+  it('applies the offset and wraps past midnight', () => {
+    expect(zoneClockSeconds(Date.UTC(2026, 11, 27, 23, 30, 15), 90)).toBe('01:00:15')
+    expect(zoneClockSeconds(Date.UTC(2026, 11, 27, 0, 10, 0), -30)).toBe('23:40:00')
   })
 })
