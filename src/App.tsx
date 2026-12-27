@@ -587,9 +587,11 @@ function notifyAboutThreats(alerts: OfficialAlert[], soundEnabled: boolean, noti
 
   const locationLabel = (alert: OfficialAlert) => {
     const regionId = getAlertRegionId(alert)
-    return regionId
-      ? regionTitle(lang, regionId, regions.find((region) => region.id === regionId)?.title ?? alert.location)
-      : alert.location
+    if (!regionId) return alert.location
+    const oblast = regionTitle(lang, regionId, regions.find((region) => region.id === regionId)?.title ?? alert.location)
+    return getAlertScope(alert) === 'raion' && normalizeLocation(alert.location) !== normalizeLocation(oblast)
+      ? `${oblast} · ${alert.location}`
+      : oblast
   }
   const levelLabel = (alert: OfficialAlert) => `${translate(lang, getAlertLevel(alert) === 'yellow' ? 'levelWord.yellow' : 'levelWord.red')} ${translate(lang, 'level.word')}`
 
@@ -1125,7 +1127,13 @@ function App() {
   const displayAlertLocation = useCallback((alert: OfficialAlert) => {
     const regionId = getAlertRegionId(alert)
     const region = regionId ? regions.find((item) => item.id === regionId) : undefined
-    return region ? regionTitle(lang, region.id, region.title) : alert.location
+    if (!region) return alert.location
+    const oblast = regionTitle(lang, region.id, region.title)
+    // Районні та міські назви з стрічки показуємо разом з областю: так «Сумська
+    // область · Сумський район» не плутається з іншим районом тієї ж області.
+    return getAlertScope(alert) === 'raion' && normalizeLocation(alert.location) !== normalizeLocation(region.title)
+      ? `${oblast} · ${alert.location}`
+      : oblast
   }, [lang])
   const visibleRegions = [...regions]
     .filter((region) => {
