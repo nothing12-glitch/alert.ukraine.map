@@ -3153,3 +3153,38 @@
 :root[data-theme='dark'] .log-filter-btn.filter-active {
   color: #0e1714;
 }
+
+.session-list {
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px 8px;
+  margin: 4px 0 0;
+  padding: 0;
+}
+
+.session-list li {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 4px;
+  font-family: var(--mono);
+  font-size: 9px;
+  color: var(--ink);
+  background: var(--map-yellow-soft, #fff3cd);
+  border-radius: 4px;
+  padding: 1px 5px;
+}
+
+.session-list small {
+  color: var(--muted);
+}
+
+.session-list .session-more {
+  background: none;
+  padding: 0;
+  color: var(--muted);
+}
+
+:root[data-theme='dark'] .session-list li {
+  background: #26331f;
+}

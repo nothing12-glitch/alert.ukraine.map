@@ -443,6 +443,16 @@ const messages = {
     en: 'Go to {region}',
     pl: 'Przejdź do {region}',
   },
+  'selected.sessionsAria': {
+    uk: 'Сесії тривог області {region} за сьогодні',
+    en: 'Alert sessions for region {region} today',
+    pl: 'Sesje alarmów regionu {region} za dziś',
+  },
+  'selected.sessionsMore': {
+    uk: 'та {n} раніше',
+    en: 'and {n} earlier',
+    pl: 'oraz {n} wcześniej',
+  },
   'selected.sparkHint': {
     uk: 'Стовпчики показують активні тривоги щохвилини за останню годину; жовтий — жовтий рівень небезпеки',
     en: 'Bars show active alerts per minute over the last hour; yellow marks the yellow threat level',

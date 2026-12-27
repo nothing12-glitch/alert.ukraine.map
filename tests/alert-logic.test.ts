@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import {
+  alertSessions,
   appendHourlySample,
   buildRaionIndex,
+  bucketClock,
   dangerScore,
   dangerTierClass,
   dayTotals,
@@ -435,6 +437,40 @@ describe('filterActivityEvents', () => {
     expect(filterActivityEvents(events, 'all', 'Лубн', labelOf).map((e) => e.id)).toEqual(['1'])
     expect(filterActivityEvents(events, 'all', 'Хімічн', labelOf).map((e) => e.id)).toEqual(['2'])
     expect(filterActivityEvents(events, 'all', 'радіаційна', labelOf)).toEqual([])
+  })
+})
+
+describe('alertSessions', () => {
+  it('merges adjacent active buckets into one session', () => {
+    const sessions = alertSessions(
+      [
+        { minute: 3, active: ['sumy'], red: [] },
+        { minute: 4, active: ['sumy'], red: ['sumy'] },
+        { minute: 5, active: [], red: [] },
+      ],
+      'sumy',
+    )
+    expect(sessions).toEqual([{ start: 3, end: 5 }])
+  })
+
+  it('splits sessions across gaps and ignores other regions', () => {
+    const sessions = alertSessions(
+      [
+        { minute: 0, active: ['sumy'], red: [] },
+        { minute: 2, active: ['sumy', 'lviv'], red: [] },
+      ],
+      'sumy',
+    )
+    expect(sessions).toEqual([
+      { start: 0, end: 1 },
+      { start: 2, end: 3 },
+    ])
+  })
+
+  it('formats bucket minutes as UTC clocks', () => {
+    expect(bucketClock(0)).toBe('00:00')
+    expect(bucketClock(13)).toBe('01:05')
+    expect(bucketClock(287)).toBe('23:55')
   })
 })
 

@@ -482,6 +482,25 @@ export function hourCellsFromDay(buckets: DayBucket[], regionId: string): (Threa
   return cells
 }
 
+export type AlertSession = { start: number; end: number }
+
+export function bucketClock(minute: number) {
+  const total = minute * 5
+  return `${String(Math.floor(total / 60) % 24).padStart(2, '0')}:${String(total % 60).padStart(2, '0')}`
+}
+
+// Безперервні сесії тривоги області: суміжні кошики (5-хв крок) злипаються в одну.
+export function alertSessions(buckets: DayBucket[], regionId: string): AlertSession[] {
+  const sessions: AlertSession[] = []
+  for (const bucket of [...buckets].sort((a, b) => a.minute - b.minute)) {
+    if (!bucket.active.includes(regionId)) continue
+    const last = sessions[sessions.length - 1]
+    if (last && bucket.minute <= last.end) last.end = bucket.minute + 1
+    else sessions.push({ start: bucket.minute, end: bucket.minute + 1 })
+  }
+  return sessions
+}
+
 // Райони вибраної області: червоні попереду, потім жовті, далі за назвою.
 export function orderRaionTiles(tiles: RaionTile[]) {
   const rank = (level: ThreatLevel | null) => (level === 'red' ? 0 : level === 'yellow' ? 1 : 2)
@@ -1459,6 +1478,10 @@ function App() {
     : []
   const selectedRaions = selectedRegion ? summaries[selectedRegion.id]?.raions ?? [] : []
   const nearbyIds = selectedRegion ? nearestRegionIds(regionCentroids, selectedRegion.id, 4) : []
+  const daySessions = useMemo(
+    () => (selectedId ? alertSessions(dayHistory, selectedId) : []),
+    [dayHistory, selectedId],
+  )
   const sourceUrl = 'https://map.ukrainealarm.com/'
   const displayTitle = useCallback((region: Region) => regionTitle(lang, region.id, region.title), [lang])
   const mapRegions = useMemo(
@@ -2236,6 +2259,19 @@ function App() {
                         />
                       ))}
                     </div>
+                    {daySessions.length > 0 && (
+                      <ul className="session-list" aria-label={t('selected.sessionsAria', { region: displayTitle(selectedRegion) })}>
+                        {daySessions.slice(-6).map((session) => (
+                          <li key={session.start}>
+                            <span className="session-clock">{bucketClock(session.start)}–{bucketClock(session.end)}</span>
+                            <small>{formatMinutes(lang, (session.end - session.start) * 5)}</small>
+                          </li>
+                        ))}
+                        {daySessions.length > 6 && (
+                          <li className="session-more">{t('selected.sessionsMore', { n: daySessions.length - 6 })}</li>
+                        )}
+                      </ul>
+                    )}
                   </div>
                 )}
                 {(raionOverlays[selectedRegion.id]?.tiles.length ?? 0) > 0 && (
