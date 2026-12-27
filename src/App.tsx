@@ -13,6 +13,7 @@ import {
   Layers,
   MapPinned,
   Maximize2,
+  Monitor,
   Moon,
   RadioTower,
   RefreshCw,
@@ -66,6 +67,7 @@ type TypeFilter = 'all' | 'air' | 'other'
 type RegionFilter = 'all' | 'active' | 'favorite'
 type UpdateMode = 'poll' | 'live'
 type Theme = 'light' | 'dark'
+type ThemeMode = 'auto' | Theme
 type ActivityEvent = { id: string; action: 'new' | 'ended'; alert: OfficialAlert; at: string }
 type ToastEvent = { id: string; action: 'new' | 'ended'; alert: OfficialAlert }
 
@@ -612,12 +614,19 @@ function readInitialRegion() {
   return regionId && regions.some((region) => region.id === regionId) ? regionId : null
 }
 
-function readInitialTheme(): Theme {
+function readInitialThemeMode(): ThemeMode {
   const fromUrl = new URLSearchParams(window.location.search).get('theme')
   if (fromUrl === 'light' || fromUrl === 'dark') return fromUrl
-  const stored = readStored<Theme | null>('alert-map-theme', null)
-  if (stored === 'light' || stored === 'dark') return stored
-  return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'
+  const stored = readStored<ThemeMode | null>('alert-map-theme-mode', null)
+  if (stored === 'light' || stored === 'dark' || stored === 'auto') return stored
+  // Класичний ключ зберігався до появи режиму «авто»: поважаємо ручний вибір старих користувачів.
+  const legacy = readStored<Theme | null>('alert-map-theme', null)
+  if (legacy === 'light' || legacy === 'dark') return legacy
+  return 'auto'
+}
+
+function systemPrefersDark(): boolean {
+  return window.matchMedia('(prefers-color-scheme: dark)').matches
 }
 
 // Лічильник тікає окремо від App: інакше щосекунди перемальовувалася б уся мапа.
@@ -752,7 +761,9 @@ function App() {
   const [selectedId, setSelectedId] = useState<string | null>(readInitialRegion)
   const [focusRequest, setFocusRequest] = useState<{ regionId: string; token: number } | null>(null)
   const focusSequence = useRef(0)
-  const [theme, setTheme] = useState<Theme>(readInitialTheme)
+  const [themeMode, setThemeMode] = useState<ThemeMode>(readInitialThemeMode)
+  const [systemDark, setSystemDark] = useState(systemPrefersDark)
+  const theme: Theme = themeMode === 'auto' ? (systemDark ? 'dark' : 'light') : themeMode
   const [toast, setToast] = useState<{ id: string; events: ToastEvent[] } | null>(null)
   const [clearedAt, setClearedAt] = useState<Record<string, number>>({})
   const [pulse, setPulse] = useState<Pulse>({ token: 0, items: [] })
@@ -809,9 +820,18 @@ function App() {
   useEffect(() => {
     document.documentElement.dataset.theme = theme
     writeStored('alert-map-theme', theme)
+    writeStored('alert-map-theme-mode', themeMode)
     // Смартфон малює статус-бар у колір теми: інакше темна мапа починається білою смугою.
     document.querySelector('meta[name="theme-color"]')?.setAttribute('content', themeColors[theme])
-  }, [theme])
+  }, [theme, themeMode])
+
+  // У режимі «авто» тема реагує на системну навіть без перезавантаження сторінки.
+  useEffect(() => {
+    const query = window.matchMedia('(prefers-color-scheme: dark)')
+    const onChange = (event: MediaQueryListEvent) => setSystemDark(event.matches)
+    query.addEventListener('change', onChange)
+    return () => query.removeEventListener('change', onChange)
+  }, [])
 
   // Браузер сам вирішує, коли показувати кнопку встановлення; його пропозицію треба
   // перехопити до події, інакше вона зникає й кнопка не з'явиться ніколи.
@@ -1421,12 +1441,11 @@ function App() {
           <button
             type="button"
             className="theme-toggle"
-            onClick={() => setTheme((current) => (current === 'dark' ? 'light' : 'dark'))}
-            aria-label={theme === 'dark' ? t('theme.toLight') : t('theme.toDark')}
-            aria-pressed={theme === 'dark'}
-            title={theme === 'dark' ? t('theme.toLight') : t('theme.toDark')}
+            onClick={() => setThemeMode((current) => (current === 'auto' ? 'light' : current === 'light' ? 'dark' : 'auto'))}
+            aria-label={t(`theme.mode.${themeMode}`)}
+            title={t(`theme.mode.${themeMode}`)}
           >
-            {theme === 'dark' ? <Sun size={15} /> : <Moon size={15} />}
+            {themeMode === 'auto' ? <Monitor size={15} /> : theme === 'dark' ? <Sun size={15} /> : <Moon size={15} />}
           </button>
         </div>
         <div className="topbar-status" aria-live="polite">

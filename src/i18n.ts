@@ -471,8 +471,9 @@ const messages = {
   'csv.duration': { uk: 'Тривалість за джерелом', en: 'Duration (source)', pl: 'Czas trwania (źródło)' },
 
   'theme.aria': { uk: 'Тема оформлення', en: 'Color theme', pl: 'Motyw kolorystyczny' },
-  'theme.toDark': { uk: 'Увімкнути темну тему', en: 'Switch to dark theme', pl: 'Włącz ciemny motyw' },
-  'theme.toLight': { uk: 'Увімкнути світлу тему', en: 'Switch to light theme', pl: 'Włącz jasny motyw' },
+  'theme.mode.auto': { uk: 'Тема за системою (натисніть для світлої)', en: 'Follow system theme (click for light)', pl: 'Motyw systemowy (kliknij dla jasnego)' },
+  'theme.mode.light': { uk: 'Світла тема (натисніть для темної)', en: 'Light theme (click for dark)', pl: 'Jasny motyw (kliknij dla ciemnego)' },
+  'theme.mode.dark': { uk: 'Темна тема (натисніть для системної)', en: 'Dark theme (click for system)', pl: 'Ciemny motyw (kliknij dla systemowego)' },
 
   'toast.new': { uk: 'Нова тривога', en: 'New alert', pl: 'Nowy alarm' },
   'toast.ended': { uk: 'Відбій тривоги', en: 'Alert ended', pl: 'Alarm odwołany' },
