@@ -36,6 +36,8 @@ import {
   topDangerEntries,
   typeaheadIndex,
   upsertWeekTotal,
+  weekShares,
+  worstDayIndex,
   worstThreat,
   zoneClockAt,
   type ActivityEvent,
@@ -722,5 +724,23 @@ describe('setFavNote', () => {
     const notes = { kharkiv: 'схід' }
     expect(setFavNote(notes, 'kharkiv', 'схід')).toBe(notes)
     expect(setFavNote(notes, 'sumy', '')).toBe(notes)
+  })
+})
+
+describe('week table helpers', () => {
+  it('rounds shares to sum exactly one hundred', () => {
+    const shares = weekShares([1, 1, 1])
+    expect(shares.reduce((sum, value) => sum + value, 0)).toBe(100)
+    expect(shares).toEqual([34, 33, 33])
+  })
+
+  it('returns zeros for an empty week', () => {
+    expect(weekShares([0, 0, 0])).toEqual([0, 0, 0])
+    expect(worstDayIndex([0, 0])).toBe(-1)
+  })
+
+  it('picks the first worst day', () => {
+    expect(worstDayIndex([5, 12, 12, 3])).toBe(1)
+    expect(weekShares([10, 0])).toEqual([100, 0])
   })
 })

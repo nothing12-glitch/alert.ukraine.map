@@ -657,6 +657,22 @@ export function upsertWeekTotal(
   return next
 }
 
+// Частки тижня у відсотках, сума завжди 100: останній рядок добирає решту після округлення.
+export function weekShares(values: number[]): number[] {
+  const total = values.reduce((sum, value) => sum + value, 0)
+  if (total <= 0) return values.map(() => 0)
+  const shares = values.map((value) => Math.round((value / total) * 100))
+  const drift = 100 - shares.reduce((sum, value) => sum + value, 0)
+  let fix = shares.indexOf(Math.max(...shares))
+  shares[fix] += drift
+  return shares
+}
+
+export function worstDayIndex(values: number[]): number {
+  const peak = Math.max(...values)
+  return peak > 0 ? values.indexOf(peak) : -1
+}
+
 export type ActivityLogFilter = 'all' | 'new' | 'ended'
 
 const logFilterKeys: Record<ActivityLogFilter, MessageKey> = {
@@ -3173,6 +3189,39 @@ function App() {
             </div>
           ))}
         </div>
+
+        <details className="week-table-block">
+          <summary>{t('week.table')}</summary>
+          <table className="week-table">
+            <thead>
+              <tr>
+                <th>{t('week.colDay')}</th>
+                <th>{t('week.colMinutes')}</th>
+                <th>{t('week.colShare')}</th>
+                <th>{t('week.colRed')}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {(() => {
+                const shares = weekShares(weekBars.map((bar) => bar.active))
+                const worst = worstDayIndex(weekBars.map((bar) => bar.active))
+                return weekBars.map((bar, index) => (
+                  <tr key={bar.day} className={index === worst ? 'is-worst' : undefined}>
+                    <td>{bar.label} <small>{bar.day.slice(5)}</small></td>
+                    <td>{formatMinutes(lang, bar.active * 5)}</td>
+                    <td>{shares[index]}%</td>
+                    <td>{formatMinutes(lang, bar.red * 5)}</td>
+                  </tr>
+                ))
+              })()}
+            </tbody>
+          </table>
+          {worstDayIndex(weekBars.map((bar) => bar.active)) >= 0 && (
+            <p className="week-worst-note">
+              {t('week.worst', { day: weekBars[worstDayIndex(weekBars.map((bar) => bar.active))].label })}
+            </p>
+          )}
+        </details>
 
         <div className="week-head">
           <span className="eyebrow">{t('radar.title')}</span>

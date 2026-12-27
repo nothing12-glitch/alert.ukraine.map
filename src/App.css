@@ -1462,6 +1462,53 @@
   margin-top: 8px;
 }
 
+.week-table-block {
+  margin-top: 8px;
+}
+.week-table-block summary {
+  cursor: pointer;
+  font-size: 11px;
+  color: var(--muted);
+  font-family: var(--mono);
+}
+.week-table {
+  width: 100%;
+  margin-top: 6px;
+  border-collapse: collapse;
+  font-size: 11px;
+}
+.week-table th,
+.week-table td {
+  padding: 3px 5px;
+  border-bottom: 1px solid var(--line);
+  text-align: right;
+}
+.week-table th:first-child,
+.week-table td:first-child {
+  text-align: left;
+}
+.week-table th {
+  color: var(--muted);
+  font-weight: 600;
+}
+.week-table td small {
+  color: var(--muted);
+  font-family: var(--mono);
+  font-size: 9px;
+}
+.week-table tr.is-worst td {
+  background: var(--map-red-soft, #fbe4e0);
+  font-weight: 700;
+}
+:root[data-theme='dark'] .week-table tr.is-worst td {
+  background: #3a1d19;
+}
+.week-worst-note {
+  margin: 6px 0 0;
+  font-size: 11px;
+  color: var(--muted);
+}
+
 .week-col {
   flex: 1;
   display: flex;
