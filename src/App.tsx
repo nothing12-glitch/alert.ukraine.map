@@ -4,6 +4,7 @@ import {
   Activity,
   ArrowUpRight,
   Bell,
+  Bookmark,
   Check,
   CircleCheck,
   CircleDot,
@@ -638,6 +639,26 @@ export function pushToast<T>(queue: T[], item: T, limit = 3): T[] {
   return [item, ...queue].slice(0, limit)
 }
 
+export type SavedView = {
+  name: string
+  typeFilter: string
+  regionFilter: string
+  mapMode: MapMode
+  palette: PaletteMode
+  density: DensityMode
+  timeZone: 'utc' | 'local'
+}
+
+// Збереження вигляду за назвою: той самий називний слот перезаписується, найстаріші зникають.
+export function saveViewInto(views: SavedView[], next: SavedView, limit = 6): SavedView[] {
+  const rest = views.filter((view) => view.name !== next.name)
+  return [next, ...rest].slice(0, limit)
+}
+
+export function removeViewFrom(views: SavedView[], name: string): SavedView[] {
+  return views.filter((view) => view.name !== name)
+}
+
 export function toggleCompare(ids: string[], id: string, limit = 3): string[] {
   if (ids.includes(id)) return ids.filter((current) => current !== id)
   return [...ids, id].slice(-limit)
@@ -1197,6 +1218,8 @@ function App() {
   const [systemDark, setSystemDark] = useState(systemPrefersDark)
   const theme: Theme = themeMode === 'auto' ? (systemDark ? 'dark' : 'light') : themeMode
   const [toastQueue, setToastQueue] = useState<{ id: string; events: ToastEvent[] }[]>([])
+  const [savedViews, setSavedViews] = useState<SavedView[]>(() => readStored<SavedView[]>('alert-map-views', []))
+  const [viewName, setViewName] = useState('')
   const [clearedAt, setClearedAt] = useState<Record<string, number>>({})
   const [pulse, setPulse] = useState<Pulse>({ token: 0, items: [] })
   const [lastPollAt, setLastPollAt] = useState(() => Date.now())
@@ -1509,6 +1532,31 @@ function App() {
   useEffect(() => writeStored('alert-map-notify-tone', notifyTone), [notifyTone])
   useEffect(() => writeStored('alert-map-notify-quiet', notifyQuiet), [notifyQuiet])
   useEffect(() => writeStored('alert-map-quiet-range', [quietRange.from, quietRange.to]), [quietRange])
+  useEffect(() => writeStored('alert-map-views', savedViews), [savedViews])
+
+  const captureView = () => {
+    const name = viewName.trim().slice(0, 24)
+    if (!name) return
+    setSavedViews((current) => saveViewInto(current, {
+      name,
+      typeFilter,
+      regionFilter,
+      mapMode,
+      palette,
+      density,
+      timeZone,
+    }))
+    setViewName('')
+  }
+
+  const applyView = (view: SavedView) => {
+    setTypeFilter(view.typeFilter as TypeFilter)
+    setRegionFilter(view.regionFilter as RegionFilter)
+    setMapMode(view.mapMode)
+    setPalette(view.palette)
+    setDensity(view.density)
+    setTimeZone(view.timeZone)
+  }
   useEffect(() => writeStored('alert-map-region-sort', regionSort), [regionSort])
   useEffect(() => writeStored('alert-map-update-mode-v2', updateMode), [updateMode])
   useEffect(() => writeStored('alert-map-hourly', hourlySamples), [hourlySamples])
@@ -2412,6 +2460,42 @@ function App() {
                   onChange={(event) => setQuietRange((current) => ({ ...current, to: clampHour(Number(event.target.value)) }))}
                 />
               </div>
+            </div>
+            <div className="settings-group">
+              <span className="raion-heading">{t('settings.views')}</span>
+              <div className="settings-row">
+                <input
+                  className="view-name-input"
+                  value={viewName}
+                  maxLength={24}
+                  placeholder={t('settings.viewName')}
+                  aria-label={t('settings.viewName')}
+                  onChange={(event) => setViewName(event.target.value)}
+                  onKeyDown={(event) => event.key === 'Enter' && captureView()}
+                />
+                <button type="button" onClick={captureView} disabled={!viewName.trim()}>
+                  <Bookmark size={14} /> {t('settings.viewSave')}
+                </button>
+              </div>
+              {savedViews.length > 0 && (
+                <div className="view-list">
+                  {savedViews.map((view) => (
+                    <div className="view-row" key={view.name}>
+                      <button type="button" onClick={() => applyView(view)} title={t('settings.viewApply', { name: view.name })}>
+                        {view.name}
+                      </button>
+                      <button
+                        type="button"
+                        className="compare-remove"
+                        onClick={() => setSavedViews((current) => removeViewFrom(current, view.name))}
+                        aria-label={t('settings.viewRemove', { name: view.name })}
+                      >
+                        ×
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              )}
             </div>
           </div>
         </div>

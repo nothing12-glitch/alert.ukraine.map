@@ -39,6 +39,8 @@ import {
   toneFrequencies,
   topDangerEntries,
   typeaheadIndex,
+  removeViewFrom,
+  saveViewInto,
   upsertWeekTotal,
   weekShares,
   worstDayIndex,
@@ -46,6 +48,7 @@ import {
   zoneClockAt,
   zoneClockSeconds,
   type ActivityEvent,
+  type SavedView,
   type OfficialAlert,
   type ToastEvent,
 } from '../src/App'
@@ -841,5 +844,38 @@ describe('lastFortnightDays', () => {
     expect(Object.keys(next)).toHaveLength(15)
     expect(next['2026-12-05']).toBeUndefined()
     expect(next['2026-12-06']).toBeDefined()
+  })
+})
+
+describe('saved views', () => {
+  const view = (name: string): SavedView => ({
+    name,
+    typeFilter: 'air',
+    regionFilter: 'active',
+    mapMode: 'fill',
+    palette: 'default',
+    density: 'comfort',
+    timeZone: 'utc',
+  })
+
+  it('overwrites a view with the same name and keeps the newest first', () => {
+    let views = saveViewInto([], view('active'))
+    views = saveViewInto(views, view('night'))
+    views = saveViewInto(views, { ...view('active'), mapMode: 'heat' })
+    expect(views.map((item) => item.name)).toEqual(['active', 'night'])
+    expect(views[0].mapMode).toBe('heat')
+  })
+
+  it('caps the stored list', () => {
+    let views: SavedView[] = []
+    for (let index = 0; index < 8; index += 1) views = saveViewInto(views, view(`v${index}`), 6)
+    expect(views.length).toBe(6)
+    expect(views[0].name).toBe('v7')
+  })
+
+  it('removes a view by name', () => {
+    const views = saveViewInto(saveViewInto([], view('a')), view('b'))
+    expect(removeViewFrom(views, 'a')).toEqual([views[0]])
+    expect(removeViewFrom(views, 'missing')).toEqual(views)
   })
 })

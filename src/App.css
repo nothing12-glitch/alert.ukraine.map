@@ -217,6 +217,50 @@
   border-color: #2a3b33;
 }
 
+.view-name-input {
+  flex: 1;
+  min-width: 0;
+  padding: 4px 8px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: var(--canvas);
+  color: var(--ink);
+  font-size: 11px;
+}
+:root[data-theme='dark'] .view-name-input {
+  background: #101a15;
+  border-color: #2a3b33;
+}
+.view-list {
+  display: grid;
+  gap: 3px;
+  margin-top: 4px;
+}
+.view-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+}
+.view-row > button:first-child {
+  flex: 1;
+  min-width: 0;
+  padding: 4px 8px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: transparent;
+  color: var(--ink);
+  cursor: pointer;
+  font-size: 11px;
+  text-align: left;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.view-row > button:first-child:hover {
+  border-color: var(--teal);
+}
+
 .brand {
   display: inline-flex;
   align-items: center;
