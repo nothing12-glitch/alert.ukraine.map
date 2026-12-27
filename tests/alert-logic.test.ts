@@ -1,0 +1,179 @@
+import { describe, expect, it } from 'vitest'
+import {
+  appendHourlySample,
+  buildRaionIndex,
+  getAlertLevel,
+  getAlertScope,
+  groupToastEvents,
+  isQuietHour,
+  normalizeLocation,
+  raionBaseName,
+  worstThreat,
+  type OfficialAlert,
+  type ToastEvent,
+} from '../src/App'
+
+function makeAlert(overrides: Partial<OfficialAlert> = {}): OfficialAlert {
+  return {
+    location: 'Лубни',
+    region: 'Полтавська область',
+    type: 'Повітряна тривога',
+    startedAt: '5 хв тому',
+    startedAtIso: '2026-12-27T05:00:00Z',
+    duration: '5 хв',
+    alertLevel: 'red',
+    ...overrides,
+  }
+}
+
+describe('normalizeLocation', () => {
+  it('lowercases, trims and collapses whitespace', () => {
+    expect(normalizeLocation('  Полтавська   Область ')).toBe('полтавська область')
+  })
+
+  it('unifies apostrophes', () => {
+    expect(normalizeLocation('Золотоноша’')).toBe('золотоноша\'')
+  })
+})
+
+describe('getAlertLevel / getAlertScope', () => {
+  it('treats missing level as red', () => {
+    expect(getAlertLevel(makeAlert({ alertLevel: undefined }))).toBe('red')
+  })
+
+  it('reads yellow case-insensitively', () => {
+    expect(getAlertLevel(makeAlert({ alertLevel: 'YELLOW' }))).toBe('yellow')
+  })
+
+  it('detects oblast scope when location equals region', () => {
+    expect(getAlertScope(makeAlert({ location: 'Полтавська область' }))).toBe('oblast')
+  })
+
+  it('detects raion scope when location differs', () => {
+    expect(getAlertScope(makeAlert({ location: 'Лубни' }))).toBe('raion')
+  })
+
+  it('respects explicit scope over names', () => {
+    expect(getAlertScope(makeAlert({ location: 'Полтавська область', scope: 'raion' }))).toBe('raion')
+  })
+})
+
+describe('worstThreat', () => {
+  it('takes the alert when there is no current threat', () => {
+    expect(worstThreat(undefined, makeAlert({ type: 'Повітряна тривога' }))).toEqual({ kind: 'air', level: 'red' })
+  })
+
+  it('keeps the higher-kind threat but never downgrades red', () => {
+    const current = { kind: 'air' as const, level: 'red' as const }
+    const next = worstThreat(current, makeAlert({ type: 'Хімічна тривога', alertLevel: 'yellow' }))
+    expect(next.kind).toBe('chemical')
+    expect(next.level).toBe('red')
+  })
+
+  it('escalates to red inside the same kind', () => {
+    const current = { kind: 'air' as const, level: 'yellow' as const }
+    expect(worstThreat(current, makeAlert({ type: 'Повітряна тривога', alertLevel: 'red' }))).toEqual({ kind: 'air', level: 'red' })
+  })
+})
+
+describe('groupToastEvents', () => {
+  it('collapses identical rows into a count', () => {
+    const alert = makeAlert()
+    const events: ToastEvent[] = [
+      { id: '1', action: 'new', alert },
+      { id: '2', action: 'new', alert },
+      { id: '3', action: 'new', alert },
+    ]
+    const groups = groupToastEvents(events, () => 'Сумська область')
+    expect(groups).toHaveLength(1)
+    expect(groups[0].count).toBe(3)
+  })
+
+  it('keeps different actions apart', () => {
+    const alert = makeAlert()
+    const groups = groupToastEvents(
+      [
+        { id: '1', action: 'new', alert },
+        { id: '2', action: 'ended', alert },
+      ],
+      () => 'Сумська область',
+    )
+    expect(groups).toHaveLength(2)
+  })
+})
+
+describe('appendHourlySample', () => {
+  it('ignores samples older than the newest minute', () => {
+    const samples = [{ minute: 100, active: 1, red: 0 }]
+    expect(appendHourlySample(samples, { minute: 99, active: 0, red: 0 })).toBe(samples)
+  })
+
+  it('replaces a sample for the same minute', () => {
+    const samples = [{ minute: 100, active: 1, red: 0 }]
+    const next = appendHourlySample(samples, { minute: 100, active: 3, red: 1 })
+    expect(next).toEqual([{ minute: 100, active: 3, red: 1 }])
+  })
+
+  it('drops samples older than the rolling window', () => {
+    let samples: { minute: number; active: number; red: number }[] = []
+    for (let minute = 0; minute < 120; minute += 1) {
+      samples = appendHourlySample(samples, { minute, active: 1, red: 0 })
+    }
+    expect(samples).toHaveLength(60)
+    expect(samples[0].minute).toBe(60)
+  })
+})
+
+describe('raionBaseName', () => {
+  it('strips the raion suffix down to the stem', () => {
+    expect(raionBaseName('лубенський район')).toBe('лубенськ')
+  })
+
+  it('strips the громада suffix down to the stem', () => {
+    expect(raionBaseName('золотошинська міська громада')).toBe('золотошинськ')
+  })
+
+  it('keeps the raion stem for adjective forms', () => {
+    expect(raionBaseName('лубенський')).toBe('лубенськ')
+  })
+})
+
+describe('buildRaionIndex', () => {
+  const shapes = [
+    { id: 'pol', name: 'Лубенський район', d: 'M0 0' },
+    { id: 'pol', name: 'Пирятинський район', d: 'M1 1' },
+  ]
+
+  it('finds shapes by exact normalized name', () => {
+    const index = buildRaionIndex(shapes as never)
+    expect(index.findRaionShape('pol', 'Лубенський район')?.name).toBe('Лубенський район')
+  })
+
+  it('finds shapes by base name when the feed drops the suffix', () => {
+    const index = buildRaionIndex(shapes as never)
+    expect(index.findRaionShape('pol', 'Лубенськ')?.name).toBe('Лубенський район')
+  })
+
+  it('returns null for unknown regions', () => {
+    const index = buildRaionIndex(shapes as never)
+    expect(index.findRaionShape('lviv', 'Лубенськ')).toBeNull()
+  })
+})
+
+describe('isQuietHour', () => {
+  it('is quiet at 23:30', () => {
+    expect(isQuietHour(new Date(2026, 11, 27, 23, 30).getTime())).toBe(true)
+  })
+
+  it('is quiet at 06:59', () => {
+    expect(isQuietHour(new Date(2026, 11, 27, 6, 59).getTime())).toBe(true)
+  })
+
+  it('is not quiet at 07:00', () => {
+    expect(isQuietHour(new Date(2026, 11, 27, 7, 0).getTime())).toBe(false)
+  })
+
+  it('is not quiet at midday', () => {
+    expect(isQuietHour(new Date(2026, 11, 27, 12, 0).getTime())).toBe(false)
+  })
+})

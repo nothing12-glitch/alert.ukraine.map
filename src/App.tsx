@@ -53,7 +53,7 @@ type ConnectionState = 'loading' | 'live' | 'error'
 type SvgLocation = { id: string; name: string; path: string }
 type Region = SvgLocation & { title: string; reportTitle: string }
 type AlertScope = 'oblast' | 'raion'
-type OfficialAlert = {
+export type OfficialAlert = {
   location: string
   region: string
   scope?: AlertScope
@@ -70,11 +70,11 @@ type UpdateMode = 'poll' | 'live'
 type Theme = 'light' | 'dark'
 type ThemeMode = 'auto' | Theme
 type ActivityEvent = { id: string; action: 'new' | 'ended'; alert: OfficialAlert; at: string }
-type ToastEvent = { id: string; action: 'new' | 'ended'; alert: OfficialAlert }
+export type ToastEvent = { id: string; action: 'new' | 'ended'; alert: OfficialAlert }
 
 // Кілька районів однієї області з однаковою тривогою в тості виглядають як
 // дублікати, тому згортаємо однакові рядки в один з лічильником.
-function groupToastEvents(events: ToastEvent[], label: (alert: OfficialAlert) => string) {
+export function groupToastEvents(events: ToastEvent[], label: (alert: OfficialAlert) => string) {
   const groups = new Map<string, { event: ToastEvent; count: number }>()
   for (const event of events) {
     const key = `${event.action}|${label(event.alert)}|${normalizeLocation(event.alert.type)}`
@@ -84,7 +84,7 @@ function groupToastEvents(events: ToastEvent[], label: (alert: OfficialAlert) =>
   }
   return [...groups.values()]
 }
-type HourlySample = { minute: number; active: number; red: number }
+export type HourlySample = { minute: number; active: number; red: number }
 type DayBucket = { minute: number; active: string[]; red: string[] }
 type RegionVisual = { state: AlertState; level: ThreatLevel | null; kind: ThreatKind | null }
 
@@ -98,7 +98,7 @@ const useProxyFeed = import.meta.env.DEV || Boolean(apiBaseUrl)
 // Понад три пропущені хвилини — це вже збій публікації, а не просто спокійне небо.
 const staleAfterMs = 4 * 60_000
 // «Тихі години»: 23:00–07:00 за локальним часом пристрою — без тостів, звуку та пушів.
-function isQuietHour(at: number): boolean {
+export function isQuietHour(at: number): boolean {
   const hour = new Date(at).getHours()
   return hour >= 23 || hour < 7
 }
@@ -307,21 +307,21 @@ const dayBucketCount = 288
 const dayHistoryKey = 'alert-map-day-history'
 const tickerLimit = 8
 
-function normalizeLocation(value: string) {
+export function normalizeLocation(value: string) {
   return value.trim().toLocaleLowerCase('uk').replaceAll('’', "'").replace(/\s+/g, ' ')
 }
 
 // Джерело може не передати рівень; тоді рахуємо червоним — недооцінка небезпеки гірша за переоцінку.
-function getAlertLevel(alert: OfficialAlert): ThreatLevel {
+export function getAlertLevel(alert: OfficialAlert): ThreatLevel {
   return alert.alertLevel?.toLowerCase() === 'yellow' ? 'yellow' : 'red'
 }
 
-function getAlertScope(alert: OfficialAlert): AlertScope {
+export function getAlertScope(alert: OfficialAlert): AlertScope {
   if (alert.scope) return alert.scope
   return normalizeLocation(alert.location) === normalizeLocation(alert.region) ? 'oblast' : 'raion'
 }
 
-function worstLevel(current: ThreatLevel | undefined, next: ThreatLevel): ThreatLevel {
+export function worstLevel(current: ThreatLevel | undefined, next: ThreatLevel): ThreatLevel {
   return current === 'red' || next === 'red' ? 'red' : 'yellow'
 }
 
@@ -339,7 +339,7 @@ export type RaionTile = { name: string; d: string; level: ThreatLevel | null; ki
 export type RaionOverlay = { tiles: RaionTile[]; unmatched: boolean }
 
 // Найгірша загроза scope: спочатку за типом, у межах одного типу — за рівнем.
-function worstThreat(current: Threat | undefined, alert: OfficialAlert): Threat {
+export function worstThreat(current: Threat | undefined, alert: OfficialAlert): Threat {
   const kind = getThreatKind(alert)
   const level = getAlertLevel(alert)
   if (!current) return { kind, level }
@@ -348,7 +348,7 @@ function worstThreat(current: Threat | undefined, alert: OfficialAlert): Threat 
   return { kind: current.kind, level: current.level === 'red' || level === 'red' ? 'red' : 'yellow' }
 }
 
-function summarizeRegions(alerts: OfficialAlert[]) {
+export function summarizeRegions(alerts: OfficialAlert[]) {
   const summaries: Record<string, RegionSummary> = {}
 
   for (const alert of alerts) {
@@ -392,7 +392,7 @@ function daySnapshot(alerts: OfficialAlert[]) {
 // Додаємо зріз до годинної вибірки. Та сама хвилина переглядається, а не дублюється,
 // а занадто старі зрізи відсікаються. Якщо нічого не змінилось — повертаємо той самий
 // масив, щоб дарма не писати в localStorage на кожному опитуванні.
-function appendHourlySample(samples: HourlySample[], sample: HourlySample) {
+export function appendHourlySample(samples: HourlySample[], sample: HourlySample) {
   // Резервний alerts.json може прийти старішим за вже намальовану хвилину:
   // такий зріз пропускаємо, інакше графік розсиплеться поза порядком осі.
   const newest = samples[samples.length - 1]
@@ -459,17 +459,17 @@ function buildDayStats(buckets: DayBucket[], regionIds: string[], currentMinute:
   }
 }
 
-function getAlertKey(alert: OfficialAlert) {
+export function getAlertKey(alert: OfficialAlert) {
   return `${normalizeLocation(alert.location)}|${normalizeLocation(alert.type)}|${normalizeLocation(alert.alertLevel ?? '')}`
 }
 
-function isAirAlert(alert: OfficialAlert) {
+export function isAirAlert(alert: OfficialAlert) {
   return normalizeLocation(alert.type).includes('повітряна тривога')
 }
 
 // Джерело віддає тип українською підписом, тому колір мапи прив’язуємо до нього,
 // а не до коду: так знімок гілки feed не потребує нової форми даних.
-function getThreatKind(alert: OfficialAlert): ThreatKind {
+export function getThreatKind(alert: OfficialAlert): ThreatKind {
   const type = normalizeLocation(alert.type)
   if (type.includes('артобстріл')) return 'artillery'
   if (type.includes('вуличні бої')) return 'urban'
@@ -495,7 +495,7 @@ function getAlertRegionId(alert: OfficialAlert) {
 // іменем району або територіальної громади, тож мапа фарбує конкретну частину
 // області, а не всю область, коли вдалося зіставити назву з контуром.
 // 660 КБ геометрії завантажуються окремим чанком після першого фарбування мапи.
-function raionBaseName(normalized: string) {
+export function raionBaseName(normalized: string) {
   return normalized
     .replace(/ район$/, '')
     .replace(/ (територіальна |міська |селищна |сільська )?громада$/, '')
@@ -507,7 +507,7 @@ type RaionIndex = {
   findRaionShape: (regionId: string, location: string) => RaionShape | null
 }
 
-function buildRaionIndex(shapes: RaionShape[]): RaionIndex {
+export function buildRaionIndex(shapes: RaionShape[]): RaionIndex {
   const raionsByRegionId = new Map<string, RaionShape[]>()
   const raionByNormalName = new Map<string, RaionShape>()
   const raionBaseByShape = new Map<RaionShape, string>()
@@ -525,8 +525,9 @@ function buildRaionIndex(shapes: RaionShape[]): RaionIndex {
     const norm = normalizeLocation(location)
     const direct = raionByNormalName.get(norm)
     if (direct) return direct
+    // Назва знімка буває вже «згорнутою» (Лубенськ): порівнюємо бази без
+    // раннього виходу, інакше такий збіг ніколи не знайшов би форму району.
     const base = raionBaseName(norm)
-    if (base === norm) return null
     for (const shape of raionsByRegionId.get(regionId) ?? []) {
       if (raionBaseByShape.get(shape) === base) return shape
     }
