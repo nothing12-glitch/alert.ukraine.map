@@ -6,6 +6,7 @@ import {
   Check,
   CircleCheck,
   CircleDot,
+  Braces,
   Clock3,
   Contrast,
   Copy,
@@ -548,6 +549,21 @@ export function orderRaionTiles(tiles: RaionTile[]) {
 export function toggleCompare(ids: string[], id: string, limit = 3): string[] {
   if (ids.includes(id)) return ids.filter((current) => current !== id)
   return [...ids, id].slice(-limit)
+}
+
+// Знімок поточних тривог для експорту у JSON: лічильники, індекси й повний список.
+export function buildSnapshotPayload(nowIso: string, alerts: OfficialAlert[], dangerById: Record<string, number>) {
+  return {
+    generatedAt: nowIso,
+    source: 'map.ukrainealarm.com',
+    counts: {
+      total: alerts.length,
+      red: alerts.filter((alert) => getAlertLevel(alert) === 'red').length,
+      yellow: alerts.filter((alert) => getAlertLevel(alert) === 'yellow').length,
+    },
+    danger: dangerById,
+    alerts,
+  }
 }
 
 // Сума кошиків активних областей; множник 5 — це хвилини на один кошик.
@@ -1808,17 +1824,21 @@ function App() {
     setNotificationsEnabled(permission === 'granted')
   }
 
-  const downloadCsv = (fileName: string, rows: string[][]) => {
-    const escapeCell = (value: string) => `"${value.replaceAll('"', '""')}"`
-    const csv = rows.map((row) => row.map(escapeCell).join(';')).join('\r\n')
+  const downloadFile = (fileName: string, text: string, mime: string, bom: boolean) => {
     const link = document.createElement('a')
-    const exportUrl = URL.createObjectURL(new Blob(['\ufeff', csv], { type: 'text/csv;charset=utf-8' }))
+    const exportUrl = URL.createObjectURL(new Blob(bom ? ['\ufeff', text] : [text], { type: mime }))
     link.href = exportUrl
     link.download = fileName
     document.body.append(link)
     link.click()
     link.remove()
     window.setTimeout(() => URL.revokeObjectURL(exportUrl), 1000)
+  }
+
+  const downloadCsv = (fileName: string, rows: string[][]) => {
+    const escapeCell = (value: string) => `"${value.replaceAll('"', '""')}"`
+    const csv = rows.map((row) => row.map(escapeCell).join(';')).join('\r\n')
+    downloadFile(fileName, csv, 'text/csv;charset=utf-8', true)
   }
 
   const exportAlerts = () => {
@@ -1844,6 +1864,11 @@ function App() {
         bucket.active.map((id) => regionTitle(lang, id, regionMetadata[id]?.title ?? id)).join(', '),
       ]),
     ])
+  }
+
+  const exportJson = () => {
+    const payload = buildSnapshotPayload(new Date().toISOString(), typeFilteredAlerts, dangerById)
+    downloadFile(`znimok-trivog-${new Date().toISOString().slice(0, 10)}.json`, JSON.stringify(payload, null, 2), 'application/json', false)
   }
 
   // Мапа живе у власному SVG, тому знімок береться з нього, а не з повторного малювання контурів.
@@ -2868,6 +2893,9 @@ function App() {
 
         <div className="day-ranking-head">
           <span className="eyebrow">{t('day.ranking')}</span>
+          <button type="button" onClick={exportJson} disabled={!typeFilteredAlerts.length} title={t('day.jsonHint')}>
+            <Braces size={14} /> <span>{t('day.json')}</span>
+          </button>
           <button type="button" onClick={exportDayHistory} disabled={!dayHistory.length}>
             <Download size={14} /> <span>{t('day.csv')}</span>
           </button>

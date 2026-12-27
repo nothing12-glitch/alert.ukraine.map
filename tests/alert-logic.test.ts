@@ -3,6 +3,7 @@ import {
   alertSessions,
   appendHourlySample,
   buildRaionIndex,
+  buildSnapshotPayload,
   bucketClock,
   dangerScore,
   dangerTierClass,
@@ -520,6 +521,16 @@ describe('kindTotals', () => {
     expect(totals.air).toBe(1)
     expect(totals.chemical).toBe(1)
     expect(totals.other).toBe(1)
+  })
+})
+
+describe('buildSnapshotPayload', () => {
+  it('counts alert levels and keeps the raw list round-trippable', () => {
+    const alerts = [makeAlert(), makeAlert({ alertLevel: 'yellow', location: 'Ірпінь' })]
+    const payload = buildSnapshotPayload('2026-12-27T12:00:00Z', alerts, { pol: 55 })
+    expect(payload.counts).toEqual({ total: 2, red: 1, yellow: 1 })
+    expect(payload.generatedAt).toBe('2026-12-27T12:00:00Z')
+    expect(JSON.parse(JSON.stringify(payload)).alerts).toHaveLength(2)
   })
 })
 

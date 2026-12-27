@@ -299,6 +299,12 @@ const messages = {
   'day.redUnit': { uk: 'РЕГІОНО-ХВИЛИН ЧЕРВОНИХ', en: 'RED REGION-MINUTES', pl: 'CZERWONYCH REGIONOMINUT' },
   'day.ranking': { uk: 'НАЙДОВШЕ ПІД ЗАГРОЗОЮ', en: 'LONGEST UNDER THREAT', pl: 'NAJDŁUŻEJ POD ZAGROŻENIEM' },
   'day.csv': { uk: 'CSV історії', en: 'History CSV', pl: 'CSV historii' },
+  'day.json': { uk: 'JSON знімок', en: 'JSON snapshot', pl: 'Zrzut JSON' },
+  'day.jsonHint': {
+    uk: 'Зберегти поточні тривоги та індекси небезпеки у файл JSON',
+    en: 'Save current alerts and danger indexes as a JSON file',
+    pl: 'Zapisz bieżące alarmy i wskaźniki zagrożenia jako plik JSON',
+  },
   'day.empty': {
     uk: 'Історії ще немає: мапа має пропрацювати відкритою хоча б один п’ятихвилинний кошик.',
     en: 'No history yet: the map has to stay open for at least one five-minute bucket.',
