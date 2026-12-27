@@ -894,6 +894,7 @@ function App() {
   const [replayMinute, setReplayMinute] = useState<number | null>(null)
   const [historyExpanded, setHistoryExpanded] = useState(false)
   const [shortcutsOpen, setShortcutsOpen] = useState(false)
+  const shortcutsCloseRef = useRef<HTMLButtonElement>(null)
   const [imageState, setImageState] = useState<'idle' | 'busy' | 'error'>('idle')
   const [tickAt, setTickAt] = useState(() => Date.now())
   const [search, setSearch] = useState('')
@@ -957,6 +958,11 @@ function App() {
     else delete document.documentElement.dataset.palette
     writeStored('alert-map-palette', palette)
   }, [palette])
+
+  // Модалка забирає фокус на кнопці закриття: Escape та Tab одразу працюють у діалозі.
+  useEffect(() => {
+    if (shortcutsOpen) shortcutsCloseRef.current?.focus()
+  }, [shortcutsOpen])
 
   // У режимі «авто» тема реагує на системну навіть без перезавантаження сторінки.
   useEffect(() => {
@@ -1691,6 +1697,7 @@ function App() {
 
   return (
     <main className="app-shell">
+      <a className="skip-link" href="#top">{t('a11y.skip')}</a>
       <header className="topbar">
         <div className="topbar-main">
           <a className="brand" href="#top" aria-label={t('brand.aria')}>
@@ -1768,11 +1775,25 @@ function App() {
             aria-modal="true"
             aria-labelledby="shortcuts-title"
             onClick={(event) => event.stopPropagation()}
+            onKeyDown={(event) => {
+              if (event.key !== 'Tab') return
+              const items = Array.from(event.currentTarget.querySelectorAll<HTMLElement>('button'))
+              if (!items.length) return
+              const first = items[0]
+              const last = items[items.length - 1]
+              if (event.shiftKey && document.activeElement === first) {
+                event.preventDefault()
+                last.focus()
+              } else if (!event.shiftKey && document.activeElement === last) {
+                event.preventDefault()
+                first.focus()
+              }
+            }}
           >
             <div className="shortcuts-head">
               <Keyboard size={15} />
               <strong id="shortcuts-title">{t('shortcuts.title')}</strong>
-              <button type="button" className="toast-dismiss" onClick={() => setShortcutsOpen(false)} aria-label={t('shortcuts.close')}>
+              <button type="button" className="toast-dismiss" ref={shortcutsCloseRef} onClick={() => setShortcutsOpen(false)} aria-label={t('shortcuts.close')}>
                 <X size={14} />
               </button>
             </div>
@@ -1786,6 +1807,10 @@ function App() {
           </div>
         </div>
       )}
+
+      <p className="sr-only" role="status" aria-live="polite">
+        {updatedAt ? t('a11y.summary', { active: activeCount, red: redCount, yellow: yellowCount }) : t('a11y.loading')}
+      </p>
 
       {toast && (
         <div className="alert-toast" role="status" aria-live="polite">
@@ -1923,7 +1948,7 @@ function App() {
         ) : <span className="ticker-empty">{t('panel.logEmpty')}</span>}
       </div>
 
-      <div className={`workspace${mapFullscreen ? ' is-map-full' : ''}`} id="top">
+      <div className={`workspace${mapFullscreen ? ' is-map-full' : ''}`} id="top" tabIndex={-1}>
         <section className="map-section" aria-labelledby="map-heading">
           <div className="section-heading">
             <div>

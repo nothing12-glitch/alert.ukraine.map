@@ -164,6 +164,13 @@ const messages = {
   'shortcuts.rows': { uk: 'переміщують фокус по списку регіонів', en: 'move focus through the region list', pl: 'przenoszą fokus po liście regionów' },
   'panel.print': { uk: 'Друк', en: 'Print', pl: 'Drukuj' },
   'panel.printHint': { uk: 'Розгорнути всі секції та надрукувати звіт', en: 'Expand all sections and print the report', pl: 'Rozwiń sekcje i wydrukuj raport' },
+  'a11y.skip': { uk: 'Перейти до мапи та списку регіонів', en: 'Skip to the map and region list', pl: 'Przejdź do mapy i listy regionów' },
+  'a11y.summary': {
+    uk: 'Тривогу оголошено в {active} областях: червоних {red}, жовтих {yellow}',
+    en: 'Alerts active in {active} regions: {red} red, {yellow} yellow',
+    pl: 'Alarmy w {active} regionach: {red} czerwonych, {yellow} żółtych',
+  },
+  'a11y.loading': { uk: 'Дані про тривоги завантажуються', en: 'Loading alert data', pl: 'Ładowanie danych o alarmach' },
   'print.title': { uk: 'Звіт про тривоги в Україні', en: 'Ukraine alert report', pl: 'Raport alarmów w Ukrainie' },
   'print.generated': { uk: 'Станом на {time} UTC', en: 'As of {time} UTC', pl: 'Stan na {time} UTC' },
   'print.stats': {

@@ -2875,3 +2875,42 @@
     height: auto;
   }
 }
+
+/* Доступність: приховані для екрана, видимі для скрінридерів і Tab. */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.skip-link {
+  position: absolute;
+  top: -44px;
+  left: 8px;
+  z-index: 80;
+  padding: 8px 14px;
+  border: 1px solid var(--teal);
+  border-radius: 0 0 8px 8px;
+  background: #fbfdfb;
+  color: var(--teal);
+  font-size: 12px;
+  transition: top 120ms ease;
+}
+
+.skip-link:focus {
+  top: 0;
+}
+
+:root[data-theme='dark'] .skip-link {
+  background: #14211c;
+}
+
+.workspace:focus:not(:focus-visible) {
+  outline: none;
+}
