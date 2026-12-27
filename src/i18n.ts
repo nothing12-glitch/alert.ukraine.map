@@ -276,6 +276,8 @@ const messages = {
     pl: 'Interaktywna mapa alarmów powietrznych Ukrainy',
   },
   'map.zoomIn': { uk: 'Збільшити масштаб', en: 'Zoom in', pl: 'Powiększ' },
+  'map.enterFull': { uk: 'Розгорнути мапу на весь екран (клавіша f)', en: 'Expand map to full screen (key f)', pl: 'Rozwiń mapę na pełny ekran (klawisz f)' },
+  'map.exitFull': { uk: 'Сховати мапу з повного екрана (Escape)', en: 'Exit full-screen map (Escape)', pl: 'Zamknij pełnoekranową mapę (Escape)' },
   'map.zoomAria': { uk: 'Масштаб карти', en: 'Map zoom', pl: 'Skala mapy' },
   'map.zoomOut': { uk: 'Зменшити масштаб', en: 'Zoom out', pl: 'Pomniejsz' },
   'map.zoomReset': { uk: 'Показати всю карту', en: 'Show the whole map', pl: 'Pokaż całą mapę' },

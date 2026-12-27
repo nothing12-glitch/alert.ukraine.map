@@ -8,6 +8,7 @@ import {
   Clock3,
   Copy,
   Download,
+  Expand,
   History,
   ImageDown,
   Layers,
@@ -820,6 +821,7 @@ function App() {
   const [dayHistory, setDayHistory] = useState<DayBucket[]>(() => readStored<DayBucket[]>(dayHistoryKey, []))
   const [copied, setCopied] = useState(false)
   const [linkCopied, setLinkCopied] = useState(false)
+  const [mapFullscreen, setMapFullscreen] = useState(false)
   const [imageState, setImageState] = useState<'idle' | 'busy' | 'error'>('idle')
   const [tickAt, setTickAt] = useState(() => Date.now())
   const [search, setSearch] = useState('')
@@ -1424,6 +1426,10 @@ function App() {
           setToast(null)
           return
         }
+        if (mapFullscreen) {
+          setMapFullscreen(false)
+          return
+        }
         if (isTyping) {
           target?.blur()
           setSearch('')
@@ -1436,6 +1442,10 @@ function App() {
       if (event.key === '/' && !event.ctrlKey && !event.metaKey && !event.altKey) {
         event.preventDefault()
         searchRef.current?.focus()
+        return
+      }
+      if (event.key === 'f' && !event.ctrlKey && !event.metaKey && !event.altKey) {
+        setMapFullscreen((current) => !current)
         return
       }
       // Стрілки переводять фокус по списку регіонів; Enter і так активує рядок-кнопку.
@@ -1457,7 +1467,7 @@ function App() {
     }
     window.addEventListener('keydown', handleKey)
     return () => window.removeEventListener('keydown', handleKey)
-  }, [toast])
+  }, [toast, mapFullscreen])
 
   const toggleNotifications = async () => {
     if (notificationsEnabled) {
@@ -1731,14 +1741,26 @@ function App() {
         ) : <span className="ticker-empty">{t('panel.logEmpty')}</span>}
       </div>
 
-      <div className="workspace" id="top">
+      <div className={`workspace${mapFullscreen ? ' is-map-full' : ''}`} id="top">
         <section className="map-section" aria-labelledby="map-heading">
           <div className="section-heading">
             <div>
               <span className="eyebrow">{t('map.eyebrow')}</span>
               <h2 id="map-heading">{t('map.title')}</h2>
             </div>
-            <div className="map-count"><MapPinned size={16} /><span>{t('regions.count', { count: regions.length, regions: regionWord(lang, regions.length) })}</span></div>
+            <div className="map-count">
+              <MapPinned size={16} /><span>{t('regions.count', { count: regions.length, regions: regionWord(lang, regions.length) })}</span>
+              <button
+                type="button"
+                className={`expand-map${mapFullscreen ? ' filter-active' : ''}`}
+                onClick={() => setMapFullscreen((current) => !current)}
+                aria-pressed={mapFullscreen}
+                aria-keyshortcuts="f"
+                title={mapFullscreen ? t('map.exitFull') : t('map.enterFull')}
+              >
+                <Expand size={15} />
+              </button>
+            </div>
           </div>
 
           <div className="metric-strip" aria-label={t('map.statsAria')}>

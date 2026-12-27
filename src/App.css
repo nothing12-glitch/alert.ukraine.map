@@ -1159,6 +1159,46 @@
   background: #1f3a31;
 }
 
+/* Повноекранний режим: мапа на всю ширину, бічна панель ховається. */
+.workspace.is-map-full {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.workspace.is-map-full .region-panel {
+  display: none;
+}
+
+.workspace.is-map-full .map-stage {
+  height: min(84vh, 900px);
+}
+
+.expand-map {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 4px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  color: var(--muted);
+  background: transparent;
+  cursor: pointer;
+}
+
+.expand-map:hover {
+  color: var(--ink);
+  border-color: var(--teal);
+}
+
+.expand-map.filter-active {
+  color: var(--ink);
+  border-color: var(--teal);
+  background: #e3efe9;
+}
+
+:root[data-theme='dark'] .expand-map.filter-active {
+  background: #1f3a31;
+}
+
 .type-filter {
   width: fit-content;
   margin-bottom: 15px;
