@@ -609,6 +609,30 @@ export function orderRaionTiles(tiles: RaionTile[]) {
 }
 
 // Режим порівняння: додає або прибирає область, найстаріша випадає за межі ліміту.
+export type AlertTrend = { delta: number; direction: 'up' | 'down' | 'flat' }
+
+const trendKeys: Record<AlertTrend['direction'], MessageKey> = {
+  up: 'trend.up',
+  down: 'trend.down',
+  flat: 'trend.flat',
+}
+
+// Зміна кількості активних тривог за останні пів години: потрібен зріз щонайменше
+// 30 хвилин тому, інакше про динаміку судити рано.
+export function trendDelta(samples: HourlySample[], windowMinutes = 30): AlertTrend | null {
+  if (samples.length < 2) return null
+  const last = samples[samples.length - 1]
+  const target = last.minute - windowMinutes
+  let past: HourlySample | null = null
+  for (const sample of samples) {
+    if (sample.minute <= target) past = sample
+    else break
+  }
+  if (!past) return null
+  const delta = last.active - past.active
+  return { delta, direction: delta > 0 ? 'up' : delta < 0 ? 'down' : 'flat' }
+}
+
 export function toggleCompare(ids: string[], id: string, limit = 3): string[] {
   if (ids.includes(id)) return ids.filter((current) => current !== id)
   return [...ids, id].slice(-limit)
@@ -1662,6 +1686,7 @@ function App() {
   ) as Record<string, string>
   const raionAlertCount = typeFilteredAlerts.filter((alert) => getAlertScope(alert) === 'raion').length
   const activeCount = regions.filter((region) => statuses[region.id] === 'active' || statuses[region.id] === 'partial').length
+  const trend = useMemo(() => trendDelta(hourlySamples), [hourlySamples])
   const redCount = Object.values(regionLevels).filter((level) => level === 'red').length
   const yellowCount = Object.values(regionLevels).filter((level) => level === 'yellow').length
   const partialRegionCount = Object.keys(partialCounts).length
@@ -2876,6 +2901,11 @@ function App() {
               <h2 id="regions-heading">{t('panel.title')}</h2>
             </div>
             <span className="active-counter">{activeCount.toString().padStart(2, '0')} <small>{regionWord(lang, activeCount)}</small></span>
+            {trend && (
+              <span className={`trend-badge trend-${trend.direction}`} title={t(trendKeys[trend.direction], { n: Math.abs(trend.delta) })}>
+                {trend.direction === 'up' ? '↑' : trend.direction === 'down' ? '↓' : '→'}{trend.delta !== 0 && Math.abs(trend.delta)}
+              </span>
+            )}
           </div>
 
           <label className="search-box" title={t('panel.searchHint')}>

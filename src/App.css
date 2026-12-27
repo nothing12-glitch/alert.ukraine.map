@@ -1133,6 +1133,24 @@
   white-space: nowrap;
 }
 
+.trend-badge {
+  padding: 2px 7px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  color: var(--muted);
+  font-family: var(--mono);
+  font-size: 11px;
+  white-space: nowrap;
+}
+.trend-badge.trend-up {
+  border-color: var(--alert);
+  color: var(--alert);
+}
+.trend-badge.trend-down {
+  border-color: var(--teal);
+  color: var(--teal);
+}
+
 .active-counter small {
   color: var(--muted);
   font-family: var(--sans);

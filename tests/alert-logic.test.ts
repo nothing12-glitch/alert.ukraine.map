@@ -14,6 +14,7 @@ import {
   kindTotals,
   radarPolygon,
   topRaions,
+  trendDelta,
   toggleCompare,
   getAlertLevel,
   getAlertScope,
@@ -780,5 +781,21 @@ describe('zoneClockSeconds', () => {
   it('applies the offset and wraps past midnight', () => {
     expect(zoneClockSeconds(Date.UTC(2026, 11, 27, 23, 30, 15), 90)).toBe('01:00:15')
     expect(zoneClockSeconds(Date.UTC(2026, 11, 27, 0, 10, 0), -30)).toBe('23:40:00')
+  })
+})
+
+describe('trendDelta', () => {
+  const sample = (minute: number, active: number): HourlySample => ({ minute, active, red: 0 })
+
+  it('compares against the nearest sample thirty minutes back', () => {
+    const samples = [sample(0, 3), sample(30, 5), sample(60, 8)]
+    expect(trendDelta(samples)).toEqual({ delta: 3, direction: 'up' })
+    expect(trendDelta([sample(0, 8), sample(30, 8), sample(60, 5)])).toEqual({ delta: -3, direction: 'down' })
+    expect(trendDelta([sample(0, 4), sample(30, 4), sample(60, 4)])).toEqual({ delta: 0, direction: 'flat' })
+  })
+
+  it('waits for a full window before reporting', () => {
+    expect(trendDelta([sample(0, 4), sample(10, 9)])).toBeNull()
+    expect(trendDelta([])).toBeNull()
   })
 })
