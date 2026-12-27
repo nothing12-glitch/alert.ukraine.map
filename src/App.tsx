@@ -463,6 +463,18 @@ export function replayView(bucket: DayBucket): { statuses: Record<string, AlertS
   return { statuses, levels }
 }
 
+// 24 комірки «сьогодні»: п'ятихвилинні кошики згортаємо до годин (UTC).
+export function hourCellsFromDay(buckets: DayBucket[], regionId: string): (ThreatLevel | null)[] {
+  const cells: (ThreatLevel | null)[] = Array.from({ length: 24 }, () => null)
+  for (const bucket of buckets) {
+    if (!bucket.active.includes(regionId)) continue
+    const hour = Math.min(23, Math.floor((bucket.minute * 5) / 60))
+    if (bucket.red.includes(regionId)) cells[hour] = 'red'
+    else if (cells[hour] === null) cells[hour] = 'yellow'
+  }
+  return cells
+}
+
 // Тиждень тримається окремим стегом: добовий буфер на 288 кошиків для 7 днів замалий.
 export function upsertWeekTotal(
   totals: Record<string, { active: number; red: number }>,
@@ -2142,6 +2154,20 @@ function App() {
                   <div className="region-spark-block" title={t('selected.sparkHint')}>
                     <span className="raion-heading">{t('selected.spark')}</span>
                     <HourlySparkline samples={regionHistory[selectedRegion.id]} lang={lang} />
+                  </div>
+                )}
+                {dayHistory.length > 1 && (
+                  <div className="hour-strip-block">
+                    <span className="raion-heading">{t('selected.hours')}</span>
+                    <div className="hour-strip" role="img" aria-label={t('selected.hoursAria', { region: displayTitle(selectedRegion) })}>
+                      {hourCellsFromDay(dayHistory, selectedRegion.id).map((cell, hour) => (
+                        <i
+                          key={hour}
+                          className={`hour-cell${cell ? ` level-${cell}` : ''}`}
+                          title={`${String(hour).padStart(2, '0')}:00 UTC · ${cell ? t(cell === 'red' ? 'levelWord.red' : 'levelWord.yellow') : t('status.clear')}`}
+                        />
+                      ))}
+                    </div>
                   </div>
                 )}
               </div>

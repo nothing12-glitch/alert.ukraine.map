@@ -405,6 +405,12 @@ const messages = {
     pl: 'Obwód jest częściowo zacieniowany: alarm tylko w tych rejonach',
   },
   'selected.spark': { uk: 'Тривоги за останню годину', en: 'Alerts in the last hour', pl: 'Alarmy w ostatniej godzinie' },
+  'selected.hours': { uk: 'Сьогодні за годинами (UTC)', en: 'Today by hour (UTC)', pl: 'Dziś wg godzin (UTC)' },
+  'selected.hoursAria': {
+    uk: 'Погодинна стрічка тривог області {region} за сьогодні',
+    en: 'Hourly alert strip for region {region} today',
+    pl: 'Godzinowy pasek alarmów regionu {region} za dziś',
+  },
   'selected.sparkHint': {
     uk: 'Стовпчики показують активні тривоги щохвилини за останню годину; жовтий — жовтий рівень небезпеки',
     en: 'Bars show active alerts per minute over the last hour; yellow marks the yellow threat level',

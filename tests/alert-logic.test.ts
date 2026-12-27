@@ -8,6 +8,7 @@ import {
   getAlertScope,
   groupHistoryByDay,
   groupToastEvents,
+  hourCellsFromDay,
   isQuietHour,
   normalizeLocation,
   nextPalette,
@@ -206,6 +207,39 @@ describe('replayView', () => {
   it('covers every map region', () => {
     const view = replayView({ minute: 0, active: [], red: [] })
     expect(Object.keys(view.statuses).length).toBeGreaterThanOrEqual(24)
+  })
+})
+
+describe('hourCellsFromDay', () => {
+  it('folds five-minute buckets into 24 UTC hour cells', () => {
+    const cells = hourCellsFromDay(
+      [
+        { minute: 0, active: ['kharkiv'], red: ['kharkiv'] },
+        { minute: 60, active: ['kharkiv'], red: [] },
+        { minute: 60, active: ['lviv'], red: ['lviv'] },
+      ],
+      'kharkiv',
+    )
+    expect(cells).toHaveLength(24)
+    expect(cells[0]).toBe('red')
+    expect(cells[5]).toBe('yellow')
+    expect(cells.filter((cell) => cell === null).length).toBeGreaterThanOrEqual(22)
+  })
+
+  it('lets a red bucket override yellow in the same hour', () => {
+    const cells = hourCellsFromDay(
+      [
+        { minute: 1, active: ['sumy'], red: [] },
+        { minute: 2, active: ['sumy'], red: ['sumy'] },
+      ],
+      'sumy',
+    )
+    expect(cells[0]).toBe('red')
+  })
+
+  it('leaves calm regions empty', () => {
+    const cells = hourCellsFromDay([{ minute: 0, active: ['odessa'], red: ['odessa'] }], 'lviv')
+    expect(cells.every((cell) => cell === null)).toBe(true)
   })
 })
 

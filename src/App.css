@@ -2957,3 +2957,41 @@
 :root[data-theme='dark'] .alert-dot {
   stroke: #0e1714;
 }
+
+/* Погодинна стрічка «сьогодні» у панелі вибраної області. */
+.hour-strip-block {
+  display: grid;
+  gap: 6px;
+  margin-top: 8px;
+  padding-top: 6px;
+  border-top: 1px dashed #d5e0d9;
+}
+
+:root[data-theme='dark'] .hour-strip-block {
+  border-top-color: #2a3d36;
+}
+
+.hour-strip {
+  display: grid;
+  grid-template-columns: repeat(24, 1fr);
+  gap: 2px;
+  align-items: end;
+}
+
+.hour-cell {
+  height: 14px;
+  border-radius: 2px;
+  background: #e7eee9;
+}
+
+.hour-cell.level-yellow {
+  background: var(--map-yellow);
+}
+
+.hour-cell.level-red {
+  background: var(--map-active);
+}
+
+:root[data-theme='dark'] .hour-cell {
+  background: #223329;
+}
