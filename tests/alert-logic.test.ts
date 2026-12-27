@@ -41,6 +41,8 @@ import {
   typeaheadIndex,
   removeViewFrom,
   saveViewInto,
+  digestCompare,
+  topMinutesEntry,
   upsertWeekTotal,
   weekShares,
   worstDayIndex,
@@ -877,5 +879,32 @@ describe('saved views', () => {
     const views = saveViewInto(saveViewInto([], view('a')), view('b'))
     expect(removeViewFrom(views, 'a')).toEqual([views[0]])
     expect(removeViewFrom(views, 'missing')).toEqual(views)
+  })
+})
+
+describe('daily digest', () => {
+  it('returns null without yesterday data', () => {
+    expect(digestCompare(100, null)).toBeNull()
+  })
+
+  it('computes delta and rounded percent', () => {
+    expect(digestCompare(120, 100)).toEqual({ delta: 20, percent: 20 })
+    expect(digestCompare(50, 100)).toEqual({ delta: -50, percent: -50 })
+    expect(digestCompare(90, 100)).toEqual({ delta: -10, percent: -10 })
+  })
+
+  it('skips percent when yesterday was zero', () => {
+    expect(digestCompare(30, 0)).toEqual({ delta: 30, percent: null })
+    expect(digestCompare(0, 0)).toEqual({ delta: 0, percent: null })
+  })
+
+  it('finds the region with the most alert minutes', () => {
+    expect(topMinutesEntry({})).toBeNull()
+    expect(topMinutesEntry({ a: 0, b: 0 })).toBeNull()
+    expect(topMinutesEntry({ '05': 30, '07': 90, '09': 45 })).toEqual(['07', 90])
+  })
+
+  it('breaks ties by smaller region id', () => {
+    expect(topMinutesEntry({ '09': 60, '05': 60 })).toEqual(['05', 60])
   })
 })

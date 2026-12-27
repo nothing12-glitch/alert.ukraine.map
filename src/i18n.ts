@@ -362,6 +362,15 @@ const messages = {
   'day.csvStart': { uk: 'Початок кошика (UTC)', en: 'Bucket start (UTC)', pl: 'Początek koszyka (UTC)' },
   'day.csvActive': { uk: 'Областей із тривогою', en: 'Oblasts with alert', pl: 'Obwodów z alarmem' },
   'day.csvRed': { uk: 'Червоного рівня', en: 'At red level', pl: 'Czerwonego poziomu' },
+  'digest.title': { uk: 'ДИГЛАЙСТ ДНЯ', en: 'DAY DIGEST', pl: 'DZIENNY DIGEST' },
+  'digest.today': { uk: 'сьогодні', en: 'today', pl: 'dziś' },
+  'digest.yesterday': { uk: 'учора', en: 'yesterday', pl: 'wczoraj' },
+  'digest.up': { uk: 'на {n}% більше, ніж учора', en: '{n}% more than yesterday', pl: '{n}% więcej niż wczoraj' },
+  'digest.down': { uk: 'на {n}% менше, ніж учора', en: '{n}% less than yesterday', pl: '{n}% mniej niż wczoraj' },
+  'digest.flat': { uk: 'як учора', en: 'same as yesterday', pl: 'jak wczoraj' },
+  'digest.noBase': { uk: 'учорашніх даних ще немає', en: 'no yesterday data yet', pl: 'brak danych wczorajszych' },
+  'digest.top': { uk: 'найдовше під загрозою: {region} — {minutes}', en: 'longest under threat: {region} — {minutes}', pl: 'najdłużej pod zagrożeniem: {region} — {minutes}' },
+  'digest.calm': { uk: 'сьогодні регіони жили без тривог', en: 'regions lived without alerts today', pl: 'dziś regiony żyły bez alarmów' },
   'day.csvRegions': { uk: 'Області', en: 'Oblasts', pl: 'Obwody' },
 
   'map.eyebrow': {

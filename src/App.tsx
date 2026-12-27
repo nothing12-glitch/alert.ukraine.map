@@ -659,6 +659,22 @@ export function removeViewFrom(views: SavedView[], name: string): SavedView[] {
   return views.filter((view) => view.name !== name)
 }
 
+// Порівняння сьогодні з учорашнім днем для денного дайджесту.
+export function digestCompare(today: number, yesterday: number | null): { delta: number; percent: number | null } | null {
+  if (yesterday === null) return null
+  const delta = today - yesterday
+  return { delta, percent: yesterday > 0 ? Math.round((delta / yesterday) * 100) : null }
+}
+
+// Область із найбільшою кількістю хвилин тривоги за день.
+export function topMinutesEntry(minutes: Record<string, number>): [string, number] | null {
+  let best: [string, number] | null = null
+  for (const entry of Object.entries(minutes)) {
+    if (entry[1] > 0 && (best === null || entry[1] > best[1] || (entry[1] === best[1] && entry[0] < best[0]))) best = entry
+  }
+  return best
+}
+
 export function toggleCompare(ids: string[], id: string, limit = 3): string[] {
   if (ids.includes(id)) return ids.filter((current) => current !== id)
   return [...ids, id].slice(-limit)
@@ -1892,6 +1908,15 @@ function App() {
     () => buildDayStats(dayHistory, regions.map((region) => region.id), currentDayMinute),
     [dayHistory, currentDayMinute],
   )
+  const digest = digestCompare(todayMinutes, yesterdayMinutes)
+  const digestTop = topMinutesEntry(dayStats.minutes)
+  const digestText = digest === null
+    ? t('digest.noBase')
+    : digest.delta === 0
+      ? t('digest.flat')
+      : digest.percent === null
+        ? `${digest.delta > 0 ? '+' : '-'}${formatMinutes(lang, Math.abs(digest.delta))}`
+        : t(digest.delta > 0 ? 'digest.up' : 'digest.down', { n: digest.percent })
   const compareRows = useMemo(() => compareIds.flatMap((id) => {
     const region = regions.find((item) => item.id === id)
     if (!region) return []
@@ -3292,6 +3317,27 @@ function App() {
         </summary>
 
         <p className="day-hint">{t('day.hint')}</p>
+
+        <div className="digest-card">
+          <span className="eyebrow">{t('digest.title')}</span>
+          <div className="digest-row">
+            <strong className="digest-value">{formatMinutes(lang, todayMinutes)}</strong>
+            <span className={`digest-delta ${digest === null || digest.delta === 0 ? 'is-flat' : digest.delta > 0 ? 'is-up' : 'is-down'}`}>
+              {digest === null ? '·' : digest.delta > 0 ? '↑' : digest.delta < 0 ? '↓' : '→'} {digestText}
+            </span>
+            <span className="digest-sub">{t('digest.yesterday')}: {yesterdayMinutes === null ? '—' : formatMinutes(lang, yesterdayMinutes)}</span>
+          </div>
+          {digestTop ? (
+            <p className="digest-top">
+              {t('digest.top', {
+                region: regionTitle(lang, digestTop[0], regionMetadata[digestTop[0]]?.title ?? digestTop[0]),
+                minutes: formatMinutes(lang, digestTop[1]),
+              })}
+            </p>
+          ) : (
+            <p className="digest-top">{t('digest.calm')}</p>
+          )}
+        </div>
 
         <div className="day-chart-wrap">
           <DayHistoryChart buckets={dayHistory} currentMinute={currentDayMinute} lang={lang} />
