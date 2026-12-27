@@ -66,6 +66,7 @@ export type OfficialAlert = {
 type AlertFeed = { source: string; fetchedAt: string; alerts: OfficialAlert[] }
 type TypeFilter = 'all' | 'air' | 'other'
 type RegionFilter = 'all' | 'active' | 'favorite'
+type RegionSort = 'severity' | 'danger' | 'longest' | 'name'
 type UpdateMode = 'poll' | 'live'
 type Theme = 'light' | 'dark'
 type ThemeMode = 'auto' | Theme
@@ -828,6 +829,10 @@ function App() {
   const [initialFilters] = useState(readInitialFilters)
   const [typeFilter, setTypeFilter] = useState<TypeFilter>(initialFilters.type)
   const [regionFilter, setRegionFilter] = useState<RegionFilter>(initialFilters.region)
+  const [regionSort, setRegionSort] = useState<RegionSort>(() => {
+    const stored = readStored<string>('alert-map-region-sort', 'severity')
+    return stored === 'danger' || stored === 'longest' || stored === 'name' ? stored : 'severity'
+  })
   const [updateMode, setUpdateMode] = useState<UpdateMode>(() => (
     readStored<UpdateMode>('alert-map-update-mode-v2', 'poll') === 'live' ? 'live' : 'poll'
   ))
@@ -1057,6 +1062,7 @@ function App() {
   useEffect(() => writeStored('alert-map-notify-favorites-only', notifyFavoritesOnly), [notifyFavoritesOnly])
   useEffect(() => writeStored('alert-map-notify-sound', notifySound), [notifySound])
   useEffect(() => writeStored('alert-map-notify-quiet', notifyQuiet), [notifyQuiet])
+  useEffect(() => writeStored('alert-map-region-sort', regionSort), [regionSort])
   useEffect(() => writeStored('alert-map-update-mode-v2', updateMode), [updateMode])
   useEffect(() => writeStored('alert-map-hourly', hourlySamples), [hourlySamples])
   useEffect(() => writeStored('alert-map-region-hourly', regionHistory), [regionHistory])
@@ -1215,7 +1221,7 @@ function App() {
   const partialRegionCount = Object.keys(partialCounts).length
   const airAlertCount = typeFilteredAlerts.filter(isAirAlert).length
   const otherThreatCount = typeFilteredAlerts.length - airAlertCount
-  const dangerById = useMemo(() => {
+  const { dangerById, ageById } = useMemo(() => {
     const oldestIso = new Map<string, string>()
     for (const alert of alerts) {
       const regionId = getAlertRegionId(alert)
@@ -1224,11 +1230,13 @@ function App() {
       const current = oldestIso.get(regionId)
       if (iso && (!current || iso < current)) oldestIso.set(regionId, iso)
     }
-    const out: Record<string, number> = {}
+    const scores: Record<string, number> = {}
+    const ages: Record<string, number> = {}
     for (const region of regions) {
       const summary = summaries[region.id]
       if (!summary) {
-        out[region.id] = 0
+        scores[region.id] = 0
+        ages[region.id] = 0
         continue
       }
       let kind: ThreatKind | null = null
@@ -1237,9 +1245,10 @@ function App() {
       }
       const iso = oldestIso.get(region.id)
       const age = iso ? (tickAt - Date.parse(iso)) / 60_000 : 0
-      out[region.id] = dangerScore(summary.wholeLevel ?? summary.partialLevel ?? null, kind, summary.raions.length, age)
+      ages[region.id] = age
+      scores[region.id] = dangerScore(summary.wholeLevel ?? summary.partialLevel ?? null, kind, summary.raions.length, age)
     }
-    return out
+    return { dangerById: scores, ageById: ages }
   }, [alerts, summaries, tickAt])
   // Розбивка береться з повного потоку, щоб кнопки фільтра не «з’їдали» решту типів.
   const typeBreakdown = useMemo(() => {
@@ -1311,7 +1320,11 @@ function App() {
       const rightStatus = statuses[right.id] ?? 'unknown'
       const leftRank = regionLevels[left.id] === 'yellow' ? 1 : 0
       const rightRank = regionLevels[right.id] === 'yellow' ? 1 : 0
-      return statusOrder[leftStatus] - statusOrder[rightStatus] || leftRank - rightRank || displayTitle(left).localeCompare(displayTitle(right), lang)
+      const byTitle = displayTitle(left).localeCompare(displayTitle(right), lang)
+      if (regionSort === 'name') return byTitle
+      if (regionSort === 'danger') return (dangerById[right.id] ?? 0) - (dangerById[left.id] ?? 0) || statusOrder[leftStatus] - statusOrder[rightStatus] || byTitle
+      if (regionSort === 'longest') return (ageById[right.id] ?? 0) - (ageById[left.id] ?? 0) || statusOrder[leftStatus] - statusOrder[rightStatus] || byTitle
+      return statusOrder[leftStatus] - statusOrder[rightStatus] || leftRank - rightRank || byTitle
     })
 
   const feedReady = connection === 'live'
@@ -1926,6 +1939,21 @@ function App() {
             <button type="button" className={regionFilter === 'all' ? 'filter-active' : ''} onClick={() => setRegionFilter('all')}>{t('panel.filterAll')}</button>
             <button type="button" className={regionFilter === 'active' ? 'filter-active' : ''} onClick={() => setRegionFilter('active')}>{t('panel.filterActive')}</button>
             <button type="button" className={regionFilter === 'favorite' ? 'filter-active' : ''} onClick={() => setRegionFilter('favorite')}>{t('panel.favorites')} <span>{favorites.length}</span></button>
+          </div>
+
+          <div className="region-filters region-sorts" role="group" aria-label={t('panel.sortAria')}>
+            {(['severity', 'danger', 'longest', 'name'] as RegionSort[]).map((mode) => (
+              <button
+                key={mode}
+                type="button"
+                className={regionSort === mode ? 'filter-active' : ''}
+                aria-pressed={regionSort === mode}
+                onClick={() => setRegionSort(mode)}
+                title={t(`panel.sort.${mode}Hint`)}
+              >
+                {t(`panel.sort.${mode}`)}
+              </button>
+            ))}
           </div>
 
           {feedReady && typeBreakdown.length > 0 && (
