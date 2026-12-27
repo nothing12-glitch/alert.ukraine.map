@@ -533,6 +533,9 @@ const messages = {
   'theme.mode.auto': { uk: 'Тема за системою (натисніть для світлої)', en: 'Follow system theme (click for light)', pl: 'Motyw systemowy (kliknij dla jasnego)' },
   'theme.mode.light': { uk: 'Світла тема (натисніть для темної)', en: 'Light theme (click for dark)', pl: 'Jasny motyw (kliknij dla ciemnego)' },
   'theme.mode.dark': { uk: 'Темна тема (натисніть для системної)', en: 'Dark theme (click for system)', pl: 'Ciemny motyw (kliknij dla systemowego)' },
+  'palette.default': { uk: 'Звичайна паліта видів тривог', en: 'Default threat-kind palette', pl: 'Domyślna paleta rodzajów alarmów' },
+  'palette.cb': { uk: 'Паліта для людей із дальтонізмом', en: 'Color-blind friendly palette', pl: 'Paleta przyjazna daltonistom' },
+  'palette.hint': { uk: 'Перемкнути паліту видів тривог на сумісну з дальтонізмом', en: 'Toggle the color-blind friendly threat palette', pl: 'Przełącz paletę alarmów przyjazną daltonistom' },
 
   'toast.new': { uk: 'Нова тривога', en: 'New alert', pl: 'Nowy alarm' },
   'toast.ended': { uk: 'Відбій тривоги', en: 'Alert ended', pl: 'Alarm odwołany' },

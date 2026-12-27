@@ -10,6 +10,7 @@ import {
   groupToastEvents,
   isQuietHour,
   normalizeLocation,
+  nextPalette,
   raionBaseName,
   replayView,
   topDangerEntries,
@@ -204,6 +205,13 @@ describe('replayView', () => {
   it('covers every map region', () => {
     const view = replayView({ minute: 0, active: [], red: [] })
     expect(Object.keys(view.statuses).length).toBeGreaterThanOrEqual(24)
+  })
+})
+
+describe('nextPalette', () => {
+  it('cycles between the default and color-blind palettes', () => {
+    expect(nextPalette('default')).toBe('cb')
+    expect(nextPalette('cb')).toBe('default')
   })
 })
 

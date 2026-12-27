@@ -83,7 +83,8 @@
   outline-offset: 2px;
 }
 
-.theme-toggle {
+.theme-toggle,
+.palette-toggle {
   display: grid;
   width: 34px;
   height: 34px;
@@ -96,14 +97,43 @@
   transition: background 140ms ease, border-color 140ms ease;
 }
 
-.theme-toggle:hover {
+.theme-toggle:hover,
+.palette-toggle:hover {
   border-color: #9eb4a8;
   background: #dde8e1;
 }
 
-.theme-toggle:focus-visible {
+.theme-toggle:focus-visible,
+.palette-toggle:focus-visible {
   outline: 2px solid var(--teal);
   outline-offset: 1px;
+}
+
+.palette-toggle {
+  gap: 2px;
+  align-content: center;
+  justify-content: center;
+  justify-items: center;
+}
+
+.palette-preview {
+  display: grid;
+  grid-template-columns: repeat(3, 4px);
+  grid-auto-rows: 4px;
+  gap: 1.5px;
+}
+
+.palette-preview i {
+  border-radius: 50%;
+}
+
+.palette-toggle.filter-active {
+  border-color: var(--teal);
+  background: #dbeae2;
+}
+
+:root[data-theme='dark'] .palette-toggle.filter-active {
+  background: #1f3a31;
 }
 
 .brand {
@@ -538,6 +568,23 @@
 .kind-radiation.level-yellow { --region-color: var(--map-radiation-soft); }
 .kind-other { --region-color: var(--map-other); }
 .kind-other.level-yellow { --region-color: var(--map-other-soft); }
+
+:root[data-palette='cb'] .kind-artillery { --region-color: #e69f00; }
+:root[data-palette='cb'] .kind-urban { --region-color: #0072b2; }
+:root[data-palette='cb'] .kind-chemical { --region-color: #009e73; }
+:root[data-palette='cb'] .kind-radiation { --region-color: #cc79a7; }
+:root[data-palette='cb'] .kind-other { --region-color: #56b4e9; }
+:root[data-palette='cb'] .kind-artillery.level-yellow { --region-color: color-mix(in srgb, #e69f00 52%, var(--map-clear)); }
+:root[data-palette='cb'] .kind-urban.level-yellow { --region-color: color-mix(in srgb, #0072b2 52%, var(--map-clear)); }
+:root[data-palette='cb'] .kind-chemical.level-yellow { --region-color: color-mix(in srgb, #009e73 52%, var(--map-clear)); }
+:root[data-palette='cb'] .kind-radiation.level-yellow { --region-color: color-mix(in srgb, #cc79a7 52%, var(--map-clear)); }
+:root[data-palette='cb'] .kind-other.level-yellow { --region-color: color-mix(in srgb, #56b4e9 52%, var(--map-clear)); }
+
+:root[data-palette='cb'] .legend-kind-artillery { background: #e69f00; }
+:root[data-palette='cb'] .legend-kind-urban { background: #0072b2; }
+:root[data-palette='cb'] .legend-kind-chemical { background: #009e73; }
+:root[data-palette='cb'] .legend-kind-radiation { background: #cc79a7; }
+:root[data-palette='cb'] .legend-kind-other { background: #56b4e9; }
 
 .region-shape.state-active,
 .region-shape.state-partial {

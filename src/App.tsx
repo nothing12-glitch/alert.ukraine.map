@@ -6,6 +6,7 @@ import {
   Check,
   CircleCheck,
   Clock3,
+  Contrast,
   Copy,
   Download,
   Expand,
@@ -74,6 +75,12 @@ type RegionSort = 'severity' | 'danger' | 'longest' | 'name'
 type UpdateMode = 'poll' | 'live'
 type Theme = 'light' | 'dark'
 type ThemeMode = 'auto' | Theme
+export type PaletteMode = 'default' | 'cb'
+
+// Паліта Окібе-Іто: сумісна з найпоширенішими типами дальтонізму.
+export function nextPalette(current: PaletteMode): PaletteMode {
+  return current === 'default' ? 'cb' : 'default'
+}
 export type ActivityEvent = { id: string; action: 'new' | 'ended'; alert: OfficialAlert; at: string }
 export type ToastEvent = { id: string; action: 'new' | 'ended'; alert: OfficialAlert }
 
@@ -866,6 +873,7 @@ function App() {
   const [focusRequest, setFocusRequest] = useState<{ regionId: string; token: number } | null>(null)
   const focusSequence = useRef(0)
   const [themeMode, setThemeMode] = useState<ThemeMode>(readInitialThemeMode)
+  const [palette, setPalette] = useState<PaletteMode>(() => (readStored<string>('alert-map-palette', 'default') === 'cb' ? 'cb' : 'default'))
   const [systemDark, setSystemDark] = useState(systemPrefersDark)
   const theme: Theme = themeMode === 'auto' ? (systemDark ? 'dark' : 'light') : themeMode
   const [toast, setToast] = useState<{ id: string; events: ToastEvent[] } | null>(null)
@@ -943,6 +951,12 @@ function App() {
     // Смартфон малює статус-бар у колір теми: інакше темна мапа починається білою смугою.
     document.querySelector('meta[name="theme-color"]')?.setAttribute('content', themeColors[theme])
   }, [theme, themeMode])
+
+  useEffect(() => {
+    if (palette === 'cb') document.documentElement.dataset.palette = 'cb'
+    else delete document.documentElement.dataset.palette
+    writeStored('alert-map-palette', palette)
+  }, [palette])
 
   // У режимі «авто» тема реагує на системну навіть без перезавантаження сторінки.
   useEffect(() => {
@@ -1712,6 +1726,23 @@ function App() {
               <span className="install-label">{t('pwa.install')}</span>
             </button>
           )}
+          <button
+            type="button"
+            className={`palette-toggle${palette === 'cb' ? ' filter-active' : ''}`}
+            aria-pressed={palette === 'cb'}
+            onClick={() => setPalette(nextPalette(palette))}
+            title={t('palette.hint')}
+            aria-label={t(palette === 'cb' ? 'palette.cb' : 'palette.default')}
+          >
+            <Contrast size={15} />
+            <span className="palette-preview" aria-hidden="true">
+              <i className="legend-kind-artillery" />
+              <i className="legend-kind-urban" />
+              <i className="legend-kind-chemical" />
+              <i className="legend-kind-radiation" />
+              <i className="legend-kind-other" />
+            </span>
+          </button>
           <button
             type="button"
             className="theme-toggle"
