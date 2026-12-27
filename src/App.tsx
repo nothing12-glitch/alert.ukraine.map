@@ -71,7 +71,7 @@ type RegionSort = 'severity' | 'danger' | 'longest' | 'name'
 type UpdateMode = 'poll' | 'live'
 type Theme = 'light' | 'dark'
 type ThemeMode = 'auto' | Theme
-type ActivityEvent = { id: string; action: 'new' | 'ended'; alert: OfficialAlert; at: string }
+export type ActivityEvent = { id: string; action: 'new' | 'ended'; alert: OfficialAlert; at: string }
 export type ToastEvent = { id: string; action: 'new' | 'ended'; alert: OfficialAlert }
 
 // Кілька районів однієї області з однаковою тривогою в тості виглядають як
@@ -452,6 +452,26 @@ export function upsertWeekTotal(
   const next = { ...totals, [day]: fresh }
   for (const key of Object.keys(next).sort().reverse().slice(keep)) delete next[key]
   return next
+}
+
+// Події йдуть від найсвіжішої, тож групи днів уже впорядковані без сортування.
+export function groupHistoryByDay(events: ActivityEvent[], nowMs: number, locale: string) {
+  const today = utcDayOf(new Date(nowMs))
+  const yesterday = utcDayOf(new Date(nowMs - 86_400_000))
+  const groups: { day: string; label: string; events: ActivityEvent[] }[] = []
+  for (const event of events) {
+    const day = utcDayOf(new Date(event.at))
+    const last = groups[groups.length - 1]
+    if (last && last.day === day) {
+      last.events.push(event)
+      continue
+    }
+    const label = day === today || day === yesterday
+      ? day === today ? 'today' : 'yesterday'
+      : new Date(`${day}T12:00:00Z`).toLocaleDateString(locale, { day: 'numeric', month: 'short', timeZone: 'UTC' })
+    groups.push({ day, label, events: [event] })
+  }
+  return groups
 }
 
 function appendDayBucket(buckets: DayBucket[], bucket: DayBucket): DayBucket[] {
@@ -853,6 +873,7 @@ function App() {
   const [linkCopied, setLinkCopied] = useState(false)
   const [mapFullscreen, setMapFullscreen] = useState(false)
   const [replayMinute, setReplayMinute] = useState<number | null>(null)
+  const [historyExpanded, setHistoryExpanded] = useState(false)
   const [imageState, setImageState] = useState<'idle' | 'busy' | 'error'>('idle')
   const [tickAt, setTickAt] = useState(() => Date.now())
   const [search, setSearch] = useState('')
@@ -996,7 +1017,7 @@ function App() {
       const quietNow = quietOn && isQuietHour(Date.now())
 
       if (events.length) {
-        setActivityHistory((current) => [...events, ...current].slice(0, 40))
+        setActivityHistory((current) => [...events, ...current].slice(0, 300))
         if (!quietNow) setToast({ id: now, events: events.slice(0, 4) })
       }
       const scopedThreats = favoritesOnly
@@ -1400,6 +1421,11 @@ function App() {
   const feedReady = connection === 'live'
   const pollInterval = updateMode === 'live' ? livePollIntervalMs : pollIntervalMs
   const recentEvents = activityHistory.slice(0, tickerLimit)
+  const historyLocale = lang === 'uk' ? 'uk-UA' : lang === 'pl' ? 'pl-PL' : 'en-US'
+  const historyGroups = useMemo(
+    () => groupHistoryByDay(historyExpanded ? activityHistory : activityHistory.slice(0, 40), tickAt, historyLocale),
+    [activityHistory, historyExpanded, tickAt, historyLocale],
+  )
 
   const currentDayMinute = Math.floor(tickAt / dayBucketMs)
   const dayStats = useMemo(
@@ -2224,17 +2250,29 @@ function App() {
           <details className="activity-panel">
             <summary><History size={15} /> {t('panel.log')} <span>{activityHistory.length}</span></summary>
             <div className="activity-list">
-              {activityHistory.map((event) => (
-                <div className="activity-event" key={event.id}>
-                  <i className={event.action === 'new' ? 'event-new' : 'event-ended'} />
-                  <div>
-                    <strong>{event.action === 'new' ? t('panel.logNew') : t('panel.logEnded')}</strong>
-                    <span>{displayAlertLocation(event.alert)} · {alertTypeLabel(lang, event.alert.type)}</span>
-                    <time>{formatClock(lang, event.at)}</time>
+              {historyGroups.map((group) => (
+                <div className="activity-day-block" key={group.day}>
+                  <div className="activity-day">
+                    {group.label === 'today' ? t('panel.logToday') : group.label === 'yesterday' ? t('panel.logYesterday') : group.label}
                   </div>
+                  {group.events.map((event) => (
+                    <div className="activity-event" key={event.id}>
+                      <i className={event.action === 'new' ? 'event-new' : 'event-ended'} />
+                      <div>
+                        <strong>{event.action === 'new' ? t('panel.logNew') : t('panel.logEnded')}</strong>
+                        <span>{displayAlertLocation(event.alert)} · {alertTypeLabel(lang, event.alert.type)}</span>
+                        <time>{formatClock(lang, event.at)}</time>
+                      </div>
+                    </div>
+                  ))}
                 </div>
               ))}
               {activityHistory.length === 0 && <p>{t('panel.logEmpty')}</p>}
+              {activityHistory.length > 40 && !historyExpanded && (
+                <button className="log-more" onClick={() => setHistoryExpanded(true)}>
+                  {t('panel.logMore', { n: activityHistory.length - 40 })}
+                </button>
+              )}
             </div>
           </details>
         </aside>

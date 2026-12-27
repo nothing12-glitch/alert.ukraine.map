@@ -452,6 +452,9 @@ const messages = {
     en: 'Changes will appear after the next source refresh.',
     pl: 'Zmiany pojawią się po następnej aktualizacji źródła.',
   },
+  'panel.logToday': { uk: 'Сьогодні', en: 'Today', pl: 'Dziś' },
+  'panel.logYesterday': { uk: 'Учора', en: 'Yesterday', pl: 'Wczoraj' },
+  'panel.logMore': { uk: 'Показати ще {n}', en: 'Show {n} more', pl: 'Pokaż jeszcze {n}' },
 
   'level.red': { uk: 'Червона тривога', en: 'Red alert', pl: 'Czerwony alarm' },
   'level.yellow': { uk: 'Жовта тривога', en: 'Yellow alert', pl: 'Żółty alarm' },

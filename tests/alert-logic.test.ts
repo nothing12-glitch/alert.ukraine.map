@@ -6,6 +6,7 @@ import {
   dangerTierClass,
   getAlertLevel,
   getAlertScope,
+  groupHistoryByDay,
   groupToastEvents,
   isQuietHour,
   normalizeLocation,
@@ -13,6 +14,7 @@ import {
   replayView,
   upsertWeekTotal,
   worstThreat,
+  type ActivityEvent,
   type OfficialAlert,
   type ToastEvent,
 } from '../src/App'
@@ -225,6 +227,43 @@ describe('upsertWeekTotal', () => {
     const totals = { '2026-12-25': { active: 10, red: 4 } }
     upsertWeekTotal(totals, '2026-12-26', { active: 5, red: 2 })
     expect(Object.keys(totals)).toEqual(['2026-12-25'])
+  })
+})
+
+describe('groupHistoryByDay', () => {
+  const alert = makeAlert()
+  const now = Date.UTC(2026, 11, 27, 12, 0)
+  const event = (id: string, atMs: number): ActivityEvent => ({
+    id,
+    action: 'new',
+    alert,
+    at: new Date(atMs).toISOString(),
+  })
+
+  it('labels the two freshest UTC days as today and yesterday', () => {
+    const groups = groupHistoryByDay(
+      [event('a', now - 60_000), event('b', now - 86_400_000)],
+      now,
+      'en-US',
+    )
+    expect(groups.map((group) => group.label)).toEqual(['today', 'yesterday'])
+  })
+
+  it('merges consecutive same-day events into one group', () => {
+    const groups = groupHistoryByDay(
+      [event('a', now - 60_000), event('b', now - 120_000), event('c', now - 86_400_000)],
+      now,
+      'en-US',
+    )
+    expect(groups).toHaveLength(2)
+    expect(groups[0].events).toHaveLength(2)
+  })
+
+  it('renders older days with a localized date instead of a keyword', () => {
+    const groups = groupHistoryByDay([event('a', now - 3 * 86_400_000)], now, 'en-US')
+    expect(groups[0].label).not.toBe('today')
+    expect(groups[0].label).not.toBe('yesterday')
+    expect(groups[0].label).toContain('Dec')
   })
 })
 
