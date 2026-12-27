@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   alertSessions,
+  alertCsvRows,
   appendHourlySample,
   buildRaionIndex,
   buildSnapshotPayload,
@@ -521,6 +522,15 @@ describe('kindTotals', () => {
     expect(totals.air).toBe(1)
     expect(totals.chemical).toBe(1)
     expect(totals.other).toBe(1)
+  })
+})
+
+describe('alertCsvRows', () => {
+  it('writes one six-column row per alert', () => {
+    const rows = alertCsvRows([makeAlert(), makeAlert({ alertLevel: 'yellow', location: 'Ірпінь' })])
+    expect(rows).toHaveLength(2)
+    expect(rows[0]).toEqual(['2026-12-27T05:00:00Z', 'red', 'raion', 'Лубни', 'Полтавська область', 'Повітряна тривога'])
+    expect(rows[1][1]).toBe('yellow')
   })
 })
 

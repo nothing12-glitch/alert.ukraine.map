@@ -12,6 +12,7 @@ import {
   Copy,
   Download,
   Expand,
+  FileSpreadsheet,
   History,
   ImageDown,
   Keyboard,
@@ -549,6 +550,18 @@ export function orderRaionTiles(tiles: RaionTile[]) {
 export function toggleCompare(ids: string[], id: string, limit = 3): string[] {
   if (ids.includes(id)) return ids.filter((current) => current !== id)
   return [...ids, id].slice(-limit)
+}
+
+// Рядки CSV поточних тривог: час, рівень, scope, локація, область, тип.
+export function alertCsvRows(alerts: OfficialAlert[]): string[][] {
+  return alerts.map((alert) => [
+    alert.startedAtIso,
+    getAlertLevel(alert),
+    getAlertScope(alert),
+    alert.location,
+    alert.region,
+    alert.type,
+  ])
 }
 
 // Знімок поточних тривог для експорту у JSON: лічильники, індекси й повний список.
@@ -1871,6 +1884,13 @@ function App() {
     downloadFile(`znimok-trivog-${new Date().toISOString().slice(0, 10)}.json`, JSON.stringify(payload, null, 2), 'application/json', false)
   }
 
+  const exportAlertsCsv = () => {
+    downloadCsv(`trivogi-${new Date().toISOString().slice(0, 10)}.csv`, [
+      [t('day.csvTime'), t('day.csvLevel'), t('day.csvScope'), t('day.csvLocation'), t('day.csvRegion'), t('day.csvType')],
+      ...alertCsvRows(typeFilteredAlerts),
+    ])
+  }
+
   // Мапа живе у власному SVG, тому знімок береться з нього, а не з повторного малювання контурів.
   const exportImage = () => {
     const svg = document.querySelector<SVGSVGElement>('.ukraine-map')
@@ -2895,6 +2915,9 @@ function App() {
           <span className="eyebrow">{t('day.ranking')}</span>
           <button type="button" onClick={exportJson} disabled={!typeFilteredAlerts.length} title={t('day.jsonHint')}>
             <Braces size={14} /> <span>{t('day.json')}</span>
+          </button>
+          <button type="button" onClick={exportAlertsCsv} disabled={!typeFilteredAlerts.length} title={t('day.csvLiveHint')}>
+            <FileSpreadsheet size={14} /> <span>{t('day.csvLive')}</span>
           </button>
           <button type="button" onClick={exportDayHistory} disabled={!dayHistory.length}>
             <Download size={14} /> <span>{t('day.csv')}</span>

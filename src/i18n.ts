@@ -305,6 +305,18 @@ const messages = {
     en: 'Save current alerts and danger indexes as a JSON file',
     pl: 'Zapisz bieżące alarmy i wskaźniki zagrożenia jako plik JSON',
   },
+  'day.csvLive': { uk: 'CSV тривог', en: 'Alerts CSV', pl: 'CSV alarmów' },
+  'day.csvLiveHint': {
+    uk: 'Зберегти список активних тривог у файл CSV',
+    en: 'Save the active alert list as a CSV file',
+    pl: 'Zapisz listę aktywnych alarmów jako plik CSV',
+  },
+  'day.csvTime': { uk: 'Час початку (ISO)', en: 'Started at (ISO)', pl: 'Czas początku (ISO)' },
+  'day.csvLevel': { uk: 'Рівень', en: 'Level', pl: 'Poziom' },
+  'day.csvScope': { uk: 'Масштаб', en: 'Scope', pl: 'Zakres' },
+  'day.csvLocation': { uk: 'Локація', en: 'Location', pl: 'Lokalizacja' },
+  'day.csvRegion': { uk: 'Область', en: 'Region', pl: 'Region' },
+  'day.csvType': { uk: 'Тип', en: 'Type', pl: 'Typ' },
   'day.empty': {
     uk: 'Історії ще немає: мапа має пропрацювати відкритою хоча б один п’ятихвилинний кошик.',
     en: 'No history yet: the map has to stay open for at least one five-minute bucket.',
