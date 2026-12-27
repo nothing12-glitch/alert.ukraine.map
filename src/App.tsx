@@ -125,9 +125,17 @@ const useProxyFeed = import.meta.env.DEV || Boolean(apiBaseUrl)
 // Понад три пропущені хвилини — це вже збій публікації, а не просто спокійне небо.
 const staleAfterMs = 4 * 60_000
 // «Тихі години»: 23:00–07:00 за локальним часом пристрою — без тостів, звуку та пушів.
-export function isQuietHour(at: number): boolean {
+export function clampHour(value: number): number {
+  if (!Number.isFinite(value)) return 23
+  return Math.min(23, Math.max(0, Math.round(value)))
+}
+
+// Тихі години можуть перетинати північ: 23→7 це ніч, 2→6 — коротке ранкове вікно.
+export function isQuietHour(at: number, fromHour = 23, toHour = 7): boolean {
   const hour = new Date(at).getHours()
-  return hour >= 23 || hour < 7
+  if (fromHour === toHour) return false
+  if (fromHour < toHour) return hour >= fromHour && hour < toHour
+  return hour >= fromHour || hour < toHour
 }
 // Після п'ятнадцяти хвилин мовчання публікатора пропонуємо повідомити про збій.
 const reportAfterMs = 15 * 60_000
@@ -1136,9 +1144,13 @@ function App() {
   const [notifySound, setNotifySound] = useState(() => readStored('alert-map-notify-sound', true))
   const [notifyTone, setNotifyTone] = useState<SoundTone>(() => normalizeSoundTone(readStored<string>('alert-map-notify-tone', 'classic')))
   const [notifyQuiet, setNotifyQuiet] = useState(() => readStored('alert-map-notify-quiet', false))
+  const [quietRange, setQuietRange] = useState<{ from: number; to: number }>(() => {
+    const stored = readStored<number[]>('alert-map-quiet-range', [23, 7])
+    return { from: clampHour(stored[0] ?? 23), to: clampHour(stored[1] ?? 7) }
+  })
   const previousAlerts = useRef<Map<string, OfficialAlert> | null>(null)
   const previousStates = useRef<Record<string, RegionVisual> | null>(null)
-  const notifySettings = useRef({ favoritesOnly: notifyFavoritesOnly, sound: notifySound, tone: notifyTone, quiet: notifyQuiet, favorites, lang })
+  const notifySettings = useRef({ favoritesOnly: notifyFavoritesOnly, sound: notifySound, tone: notifyTone, quiet: notifyQuiet, favorites, lang, quietRange })
   const [installPrompt, setInstallPrompt] = useState<InstallPromptEvent | null>(null)
   const [isOffline, setIsOffline] = useState(() => !navigator.onLine)
   // Районна геометрія довантажується у фон: до її появи мапа працює цілими областями.
@@ -1155,8 +1167,8 @@ function App() {
   }, [])
 
   useEffect(() => {
-    notifySettings.current = { favoritesOnly: notifyFavoritesOnly, sound: notifySound, tone: notifyTone, quiet: notifyQuiet, favorites, lang }
-  }, [notifyFavoritesOnly, notifySound, notifyTone, notifyQuiet, favorites, lang])
+    notifySettings.current = { favoritesOnly: notifyFavoritesOnly, sound: notifySound, tone: notifyTone, quiet: notifyQuiet, quietRange, favorites, lang }
+  }, [notifyFavoritesOnly, notifySound, notifyTone, notifyQuiet, favorites, lang, quietRange])
 
   useEffect(() => {
     document.title = t('app.title')
@@ -1271,9 +1283,9 @@ function App() {
         ...endedReal.map((alert, index) => ({ id: `ended-${now}-${index}`, action: 'ended' as const, alert, at: now })),
       ]
 
-      const { favoritesOnly, sound, tone: notifyTone, quiet: quietOn, favorites: favoriteIds, lang: notificationLang } = notifySettings.current
+      const { favoritesOnly, sound, tone: notifyTone, quiet: quietOn, quietRange: quietRangeNow, favorites: favoriteIds, lang: notificationLang } = notifySettings.current
       // Тихі години: історія поповнюється, але тостів, звуку та пушів немає.
-      const quietNow = quietOn && isQuietHour(Date.now())
+      const quietNow = quietOn && isQuietHour(Date.now(), quietRangeNow.from, quietRangeNow.to)
 
       if (events.length) {
         setActivityHistory((current) => [...events, ...current].slice(0, 300))
@@ -1376,6 +1388,7 @@ function App() {
   useEffect(() => writeStored('alert-map-notify-sound', notifySound), [notifySound])
   useEffect(() => writeStored('alert-map-notify-tone', notifyTone), [notifyTone])
   useEffect(() => writeStored('alert-map-notify-quiet', notifyQuiet), [notifyQuiet])
+  useEffect(() => writeStored('alert-map-quiet-range', [quietRange.from, quietRange.to]), [quietRange])
   useEffect(() => writeStored('alert-map-region-sort', regionSort), [regionSort])
   useEffect(() => writeStored('alert-map-update-mode-v2', updateMode), [updateMode])
   useEffect(() => writeStored('alert-map-hourly', hourlySamples), [hourlySamples])
@@ -2213,6 +2226,29 @@ function App() {
                     <Music size={14} /> {t(toneKeys[tone])}
                   </button>
                 ))}
+              </div>
+              <div className={`settings-row quiet-range${notifyQuiet ? '' : ' is-disabled'}`}>
+                <Moon size={14} />
+                <span>{t('settings.quietFrom')}</span>
+                <input
+                  type="number"
+                  min={0}
+                  max={23}
+                  value={quietRange.from}
+                  aria-label={t('settings.quietFrom')}
+                  disabled={!notifyQuiet}
+                  onChange={(event) => setQuietRange((current) => ({ ...current, from: clampHour(Number(event.target.value)) }))}
+                />
+                <span>{t('settings.quietTo')}</span>
+                <input
+                  type="number"
+                  min={0}
+                  max={23}
+                  value={quietRange.to}
+                  aria-label={t('settings.quietTo')}
+                  disabled={!notifyQuiet}
+                  onChange={(event) => setQuietRange((current) => ({ ...current, to: clampHour(Number(event.target.value)) }))}
+                />
               </div>
             </div>
           </div>

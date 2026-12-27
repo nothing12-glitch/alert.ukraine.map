@@ -157,6 +157,30 @@
   gap: 4px;
 }
 
+.quiet-range {
+  align-items: center;
+  gap: 6px;
+  color: var(--muted);
+  font-size: 11px;
+}
+.quiet-range.is-disabled {
+  opacity: 0.55;
+}
+.quiet-range input {
+  width: 46px;
+  padding: 3px 5px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: var(--canvas);
+  color: var(--ink);
+  font-family: var(--mono);
+  font-size: 11px;
+}
+.quiet-range input:focus-visible {
+  outline: 2px solid var(--teal);
+  outline-offset: 1px;
+}
+
 .settings-row button {
   display: inline-flex;
   align-items: center;
@@ -186,6 +210,11 @@
 
 :root[data-theme='dark'] .settings-row button.filter-active {
   background: #1f3a31;
+}
+
+:root[data-theme='dark'] .quiet-range input {
+  background: #101a15;
+  border-color: #2a3b33;
 }
 
 .brand {

@@ -184,6 +184,8 @@ const messages = {
   'time.local': { uk: 'місцевий', en: 'local', pl: 'lokalny' },
   'settings.notifications': { uk: 'Сповіщення', en: 'Notifications', pl: 'Powiadomienia' },
   'settings.toneClassic': { uk: 'Класичний', en: 'Classic', pl: 'Klasyczny' },
+  'settings.quietFrom': { uk: 'Тихо з', en: 'Quiet from', pl: 'Cisza od' },
+  'settings.quietTo': { uk: 'до', en: 'until', pl: 'do' },
   'settings.toneRising': { uk: 'Висхідний', en: 'Rising', pl: 'Rosnący' },
   'settings.toneUrgent': { uk: 'Тривожний', en: 'Urgent', pl: 'Pilny' },
   'shortcuts.escape': { uk: 'закриває довідку, тост, повноекранну мапу або вибір', en: 'closes help, toast, fullscreen map or selection', pl: 'zamyka pomoc, toast, pełny ekran lub wybór' },

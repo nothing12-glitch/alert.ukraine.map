@@ -5,6 +5,7 @@ import {
   appendHourlySample,
   buildRaionIndex,
   buildSnapshotPayload,
+  clampHour,
   bucketClock,
   dangerScore,
   dangerTierClass,
@@ -653,5 +654,31 @@ describe('notification sound tones', () => {
     expect(urgent[0]).toBe(urgent[2])
     expect(urgent[1]).toBe(urgent[3])
     expect(urgent[0]).toBeGreaterThan(urgent[1])
+  })
+})
+
+describe('custom quiet range', () => {
+  it('keeps the default night window', () => {
+    expect(isQuietHour(new Date(2026, 11, 27, 2, 0).getTime())).toBe(true)
+    expect(isQuietHour(new Date(2026, 11, 27, 12, 0).getTime())).toBe(false)
+  })
+
+  it('supports windows that cross midnight and ones that do not', () => {
+    const at = (hour: number) => new Date(2026, 11, 27, hour, 0).getTime()
+    expect(isQuietHour(at(1), 22, 6)).toBe(true)
+    expect(isQuietHour(at(6), 22, 6)).toBe(false)
+    expect(isQuietHour(at(9), 8, 12)).toBe(true)
+    expect(isQuietHour(at(13), 8, 12)).toBe(false)
+  })
+
+  it('treats an empty window as never quiet', () => {
+    expect(isQuietHour(new Date(2026, 11, 27, 3, 0).getTime(), 5, 5)).toBe(false)
+  })
+
+  it('clamps hours into a valid clock range', () => {
+    expect(clampHour(-4)).toBe(0)
+    expect(clampHour(31)).toBe(23)
+    expect(clampHour(7.6)).toBe(8)
+    expect(clampHour(Number.NaN)).toBe(23)
   })
 })
