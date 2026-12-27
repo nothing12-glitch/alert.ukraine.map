@@ -26,7 +26,6 @@ import {
 } from 'lucide-react'
 import ukraineMap from '@svg-maps/ukraine'
 import UkraineMap from './UkraineMap'
-import { raionShapes } from './ukraine-raion-shapes'
 import type { RaionShape } from './ukraine-raion-shapes'
 import { exportMapImage } from './export-map-image'
 import {
@@ -487,6 +486,7 @@ function getAlertRegionId(alert: OfficialAlert) {
 // Контури районів (після реформи 2020) та індекси назв: стріч оголошує тривогу
 // іменем району або територіальної громади, тож мапа фарбує конкретну частину
 // області, а не всю область, коли вдалося зіставити назву з контуром.
+// 660 КБ геометрії завантажуються окремим чанком після першого фарбування мапи.
 function raionBaseName(normalized: string) {
   return normalized
     .replace(/ район$/, '')
@@ -494,29 +494,38 @@ function raionBaseName(normalized: string) {
     .replace(/ськ(ий|а|е|і)$/, 'ськ')
 }
 
-const raionsByRegionId = new Map<string, RaionShape[]>()
-const raionByNormalName = new Map<string, RaionShape>()
-const raionBaseByShape = new Map<RaionShape, string>()
-
-for (const shape of raionShapes) {
-  const norm = normalizeLocation(shape.name)
-  raionByNormalName.set(norm, shape)
-  raionBaseByShape.set(shape, raionBaseName(norm))
-  const list = raionsByRegionId.get(shape.id)
-  if (list) list.push(shape)
-  else raionsByRegionId.set(shape.id, [shape])
+type RaionIndex = {
+  raionsByRegionId: Map<string, RaionShape[]>
+  findRaionShape: (regionId: string, location: string) => RaionShape | null
 }
 
-function findRaionShape(regionId: string, location: string) {
-  const norm = normalizeLocation(location)
-  const direct = raionByNormalName.get(norm)
-  if (direct) return direct
-  const base = raionBaseName(norm)
-  if (base === norm) return null
-  for (const shape of raionsByRegionId.get(regionId) ?? []) {
-    if (raionBaseByShape.get(shape) === base) return shape
+function buildRaionIndex(shapes: RaionShape[]): RaionIndex {
+  const raionsByRegionId = new Map<string, RaionShape[]>()
+  const raionByNormalName = new Map<string, RaionShape>()
+  const raionBaseByShape = new Map<RaionShape, string>()
+
+  for (const shape of shapes) {
+    const norm = normalizeLocation(shape.name)
+    raionByNormalName.set(norm, shape)
+    raionBaseByShape.set(shape, raionBaseName(norm))
+    const list = raionsByRegionId.get(shape.id)
+    if (list) list.push(shape)
+    else raionsByRegionId.set(shape.id, [shape])
   }
-  return null
+
+  const findRaionShape = (regionId: string, location: string) => {
+    const norm = normalizeLocation(location)
+    const direct = raionByNormalName.get(norm)
+    if (direct) return direct
+    const base = raionBaseName(norm)
+    if (base === norm) return null
+    for (const shape of raionsByRegionId.get(regionId) ?? []) {
+      if (raionBaseByShape.get(shape) === base) return shape
+    }
+    return null
+  }
+
+  return { raionsByRegionId, findRaionShape }
 }
 
 function readStored<T>(key: string, fallback: T): T {
@@ -770,6 +779,18 @@ function App() {
   const notifySettings = useRef({ favoritesOnly: notifyFavoritesOnly, sound: notifySound, favorites, lang })
   const [installPrompt, setInstallPrompt] = useState<InstallPromptEvent | null>(null)
   const [isOffline, setIsOffline] = useState(() => !navigator.onLine)
+  // Районна геометрія довантажується у фон: до її появи мапа працює цілими областями.
+  const [raionIndex, setRaionIndex] = useState<RaionIndex | null>(null)
+
+  useEffect(() => {
+    let alive = true
+    void import('./ukraine-raion-shapes').then((module) => {
+      if (alive) setRaionIndex(buildRaionIndex(module.raionShapes))
+    })
+    return () => {
+      alive = false
+    }
+  }, [])
 
   useEffect(() => {
     notifySettings.current = { favoritesOnly: notifyFavoritesOnly, sound: notifySound, favorites, lang }
@@ -989,8 +1010,8 @@ function App() {
   // тривають усі її райони.
   const raionOverlays = Object.fromEntries(
     regions.flatMap((region): [string, RaionOverlay][] => {
-      const shapes = raionsByRegionId.get(region.id)
-      if (!shapes?.length) return []
+      const shapes = raionIndex?.raionsByRegionId.get(region.id)
+      if (!raionIndex || !shapes?.length) return []
       const summary = summaries[region.id]
       const byShape = new Map<RaionShape, Threat>()
       if (summary?.wholeThreat) {
@@ -998,7 +1019,7 @@ function App() {
       }
       let matched = 0
       for (const alert of summary?.raions ?? []) {
-        const shape = findRaionShape(region.id, alert.location)
+        const shape = raionIndex.findRaionShape(region.id, alert.location)
         if (!shape) continue
         matched += 1
         byShape.set(shape, worstThreat(byShape.get(shape), alert))
