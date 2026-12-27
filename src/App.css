@@ -1161,6 +1161,22 @@
   transition: opacity 140ms ease;
 }
 
+.row-spark {
+  flex: 0 0 46px;
+  width: 46px;
+  height: 12px;
+  overflow: visible;
+}
+.row-spark polyline {
+  fill: none;
+  stroke: var(--map-active);
+  stroke-width: 1.4;
+  stroke-linejoin: round;
+  opacity: 0.75;
+}
+:root[data-theme='dark'] .row-spark polyline {
+  opacity: 0.9;
+}
 .region-row:hover .row-arrow,
 .region-row:focus-visible .row-arrow,
 .region-row.row-selected .row-arrow {

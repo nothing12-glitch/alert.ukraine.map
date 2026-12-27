@@ -485,6 +485,27 @@ function sameRegionSet(left: string[], right: string[]) {
   return left.length === right.length && left.every((id, index) => id === right[index])
 }
 
+// Ряд значень 0..1 для міні-спарклайна: останні N годин, нормалізовані за піком.
+// Порожня історія дає порожній рядок, а не лінію спокою — без даних малювати нічого.
+export function sparkSeries(samples: HourlySample[], buckets: number): number[] {
+  if (!samples.length) return []
+  const cells = new Array(Math.max(2, buckets)).fill(0)
+  const last = samples[samples.length - 1].minute
+  for (const sample of samples) {
+    const index = cells.length - 1 - (last - sample.minute)
+    if (index < 0) continue
+    cells[index] = Math.max(cells[index], sample.active)
+  }
+  const peak = Math.max(1, ...cells)
+  return cells.map((value) => value / peak)
+}
+
+export function sparkPoints(values: number[], width: number, height: number): string {
+  if (values.length < 2) return ''
+  const step = values.length === 1 ? 0 : width / (values.length - 1)
+  return values.map((value, index) => `${(index * step).toFixed(1)},${(height - value * height).toFixed(1)}`).join(' ')
+}
+
 // Кошик доби оновлюється, лише коли картина справді змінилась: інакше добу поспіль
 // писали б однакові рядки, і журнал ріс би без жодної нової тривоги.
 // Кадр із минулого кошика: активні й червоні списки перетворюєм на статуси мапи.
@@ -2827,6 +2848,9 @@ function App() {
                   <span className={`row-marker state-${visualState}${level ? ` level-${level}` : ''}${kindClass}`} />
                   <span className="row-name">{displayTitle(region)}</span>
                   <span className={`row-status status-label-${visualState}${level ? ` level-${level}` : ''}`}>{regionLabels[region.id]}</span>
+                  <svg className="row-spark" viewBox="0 0 46 12" preserveAspectRatio="none" aria-hidden="true">
+                    <polyline points={sparkPoints(sparkSeries(regionHistory[region.id] ?? [], 60), 46, 12)} />
+                  </svg>
                   {dangerById[region.id] > 0 && (
                     <b className={`danger-chip ${dangerTierClass(dangerById[region.id])}`} title={t('panel.dangerHint')}>{dangerById[region.id]}</b>
                   )}

@@ -27,6 +27,8 @@ import {
   orderRaionTiles,
   raionBaseName,
   replayView,
+  sparkPoints,
+  sparkSeries,
   topDangerEntries,
   upsertWeekTotal,
   worstThreat,
@@ -601,5 +603,33 @@ describe('map mode helpers', () => {
     expect(nextMapMode('fill')).toBe('dots')
     expect(nextMapMode('dots')).toBe('fill')
     expect(nextMapMode('heat')).toBe('fill')
+  })
+})
+
+describe('sparkSeries and sparkPoints', () => {
+  const hourly = [
+    { minute: 100, active: 2, red: 0 },
+    { minute: 101, active: 5, red: 1 },
+    { minute: 102, active: 0, red: 0 },
+  ]
+
+  it('returns nothing without samples', () => {
+    expect(sparkSeries([], 12)).toEqual([])
+    expect(sparkPoints([], 46, 12)).toBe('')
+  })
+
+  it('right-aligns samples and normalizes by the peak', () => {
+    const values = sparkSeries(hourly, 5)
+    expect(values).toEqual([0, 0, 0.4, 1, 0])
+    expect(sparkSeries(hourly, 2)).toEqual([1, 0])
+  })
+
+  it('builds a flat baseline when the window is quiet', () => {
+    expect(sparkSeries([{ minute: 10, active: 0, red: 0 }], 3)).toEqual([0, 0, 0])
+  })
+
+  it('maps values onto polyline coordinates', () => {
+    expect(sparkPoints([0, 1], 10, 4)).toBe('0.0,4.0 10.0,0.0')
+    expect(sparkPoints([0.5], 10, 4)).toBe('')
   })
 })
