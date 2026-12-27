@@ -553,6 +553,49 @@
   stroke-width: calc(1.1px * var(--zoom-scale, 1));
 }
 
+/* Знайдений пошуком район: яскрава обводка поверх будь-якого стану. */
+.raion-shape.is-focused {
+  stroke: #ffd23f;
+  stroke-width: calc(2.6px * var(--zoom-scale, 1));
+  paint-order: stroke;
+}
+
+/* Підказки районного пошуку під полем вводу. */
+.raion-hits {
+  list-style: none;
+  margin: 6px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 4px;
+}
+
+.raion-hits button {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  padding: 6px 9px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  font-size: 13px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.raion-hits button:hover {
+  border-color: var(--teal);
+  background: color-mix(in srgb, var(--teal) 8%, transparent);
+}
+
+.raion-hits button small {
+  margin-left: auto;
+  color: var(--muted);
+  font-size: 11px;
+}
+
 .region-shape.state-unknown {
   fill: var(--map-unknown);
 }

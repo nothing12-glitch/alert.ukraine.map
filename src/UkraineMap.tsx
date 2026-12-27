@@ -16,6 +16,7 @@ type Props = {
   kinds: Record<string, ThreatKind>
   labels: Record<string, string>
   raionOverlays: Record<string, RaionOverlay>
+  focusedRaionName: string | null
   selectedId: string | null
   focusRequest: { regionId: string; token: number } | null
   pulse: Pulse
@@ -81,6 +82,7 @@ export default function UkraineMap({
   kinds,
   labels,
   raionOverlays,
+  focusedRaionName,
   selectedId,
   focusRequest,
   pulse,
@@ -392,7 +394,7 @@ export default function UkraineMap({
               {overlay.tiles.map((tile) => (
                 <path
                   key={tile.name}
-                  className={`raion-shape${tile.level ? ` level-${tile.level} kind-${tile.kind}` : ''}`}
+                  className={`raion-shape${tile.level ? ` level-${tile.level} kind-${tile.kind}` : ''}${focusedRaionName === tile.name ? ' is-focused' : ''}`}
                   d={tile.d}
                 >
                   <title>{tile.name}</title>

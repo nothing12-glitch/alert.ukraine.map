@@ -364,7 +364,7 @@ const messages = {
 
   'panel.eyebrow': { uk: 'ПЕРЕЛІК', en: 'LIST', pl: 'LISTA' },
   'panel.title': { uk: 'Регіони', en: 'Regions', pl: 'Regiony' },
-  'panel.search': { uk: 'Знайти область', en: 'Search region', pl: 'Szukaj obwodu' },
+  'panel.search': { uk: 'Знайти область або район', en: 'Search region or district', pl: 'Szukaj obwodu lub rejonu' },
   'panel.filterAll': { uk: 'Усі', en: 'All', pl: 'Wszystkie' },
   'panel.filterActive': { uk: 'Зі статусом', en: 'With status', pl: 'Ze statusem' },
   'panel.favorites': { uk: 'Обрані', en: 'Favorites', pl: 'Ulubione' },
@@ -479,7 +479,8 @@ const messages = {
     en: 'Copy a text overview of active alerts with a link to the map',
     pl: 'Kopiuj tekstowe podsumowanie aktywnych alarmów z linkiem do mapy',
   },
-  'panel.searchHint': { uk: 'Пошук області (клавіша /)', en: 'Search regions ( / key)', pl: 'Szukaj obwodu (klawisz /)' },
+  'panel.searchHint': { uk: 'Пошук області чи району (клавіша /)', en: 'Search regions and districts ( / key)', pl: 'Szukaj obwodów i rejonów (klawisz /)' },
+  'panel.raionHits': { uk: 'Знайдені райони', en: 'Matching districts', pl: 'Znalezione rejony' },
 
   'panel.image': { uk: 'PNG', en: 'PNG', pl: 'PNG' },
   'panel.imageHint': {

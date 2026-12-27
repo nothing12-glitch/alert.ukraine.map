@@ -764,6 +764,7 @@ function App() {
   const [tickAt, setTickAt] = useState(() => Date.now())
   const [search, setSearch] = useState('')
   const searchRef = useRef<HTMLInputElement>(null)
+  const [focusedRaion, setFocusedRaion] = useState<{ regionId: string; name: string } | null>(null)
   const [typeFilter, setTypeFilter] = useState<TypeFilter>('all')
   const [regionFilter, setRegionFilter] = useState<RegionFilter>('all')
   const [updateMode, setUpdateMode] = useState<UpdateMode>(() => (
@@ -1135,11 +1136,28 @@ function App() {
       ? `${oblast} · ${alert.location}`
       : oblast
   }, [lang])
+  // Пошук знає й назви районів: ввів «Бучан» — бачиш Бучанський район і його область.
+  const raionHits = useMemo(() => {
+    const query = search.trim().toLocaleLowerCase('uk')
+    if (!raionIndex || query.length < 3) return []
+    const hits: { regionId: string; name: string }[] = []
+    for (const [regionId, shapes] of raionIndex.raionsByRegionId) {
+      for (const shape of shapes) {
+        if (normalizeLocation(shape.name).includes(query)) hits.push({ regionId, name: shape.name })
+        if (hits.length >= 8) return hits
+      }
+    }
+    return hits
+  }, [search, raionIndex])
+  useEffect(() => {
+    setFocusedRaion(null)
+  }, [search])
   const visibleRegions = [...regions]
     .filter((region) => {
       const state = statuses[region.id] ?? 'unknown'
       const matchesSearch = displayTitle(region).toLocaleLowerCase(lang).includes(search.trim().toLocaleLowerCase(lang))
         || region.title.toLocaleLowerCase('uk').includes(search.trim().toLocaleLowerCase('uk'))
+        || raionHits.some((hit) => hit.regionId === region.id)
       const matchesStatus = regionFilter !== 'active' || state === 'active' || state === 'partial'
       const matchesFavorite = regionFilter !== 'favorite' || favorites.includes(region.id)
       return matchesSearch && matchesStatus && matchesFavorite
@@ -1565,6 +1583,7 @@ function App() {
               kinds={regionKinds}
               labels={regionLabels}
               raionOverlays={raionOverlays}
+              focusedRaionName={focusedRaion?.name ?? null}
               selectedId={selectedId}
               focusRequest={focusRequest}
               pulse={pulse}
@@ -1692,6 +1711,26 @@ function App() {
               </button>
             )}
           </label>
+
+          {raionHits.length > 0 && (
+            <ul className="raion-hits" aria-label={t('panel.raionHits')}>
+              {raionHits.map((hit) => (
+                <li key={`${hit.regionId}-${hit.name}`}>
+                  <button
+                    type="button"
+                    className={focusedRaion?.name === hit.name ? 'filter-active' : ''}
+                    onClick={() => {
+                      setFocusedRaion(hit)
+                      focusRegion(hit.regionId)
+                    }}
+                  >
+                    <MapPinned size={13} /> {hit.name}
+                    <small>{regionTitle(lang, hit.regionId, regions.find((region) => region.id === hit.regionId)?.title ?? '')}</small>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
 
           <div className="region-filters" role="group" aria-label={t('panel.filterAria')}>
             <button type="button" className={regionFilter === 'all' ? 'filter-active' : ''} onClick={() => setRegionFilter('all')}>{t('panel.filterAll')}</button>
