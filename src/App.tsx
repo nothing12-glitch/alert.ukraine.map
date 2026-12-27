@@ -1758,6 +1758,30 @@ function App() {
             <button type="button" className={typeFilter === 'other' ? 'filter-active' : ''} onClick={() => setTypeFilter('other')}>{t('filter.other')} <span>{otherThreatCount}</span></button>
           </div>
 
+          {favorites.length > 0 && (
+            <ul className="fav-strip" aria-label={t('panel.favStrip')}>
+              {favorites.map((favoriteId) => {
+                const region = regions.find((item) => item.id === favoriteId)
+                if (!region) return null
+                const visualState = visualStateOf(region.id)
+                const level = regionLevels[region.id]
+                return (
+                  <li key={favoriteId}>
+                    <button
+                      type="button"
+                      className={`fav-chip${selectedId === region.id ? ' is-current' : ''}`}
+                      onClick={() => focusRegion(region.id)}
+                      title={`${displayTitle(region)} · ${regionLabels[region.id]}`}
+                    >
+                      <span className={`row-marker state-${visualState}${level ? ` level-${level}` : ''}`} />
+                      {displayTitle(region)}
+                    </button>
+                  </li>
+                )
+              })}
+            </ul>
+          )}
+
           <div className={`map-holder${feedReady && !isFresh ? ' is-stale' : ''}`}>
             <UkraineMap
               regions={mapRegions}

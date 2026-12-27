@@ -1118,6 +1118,47 @@
   background: #e7ece8;
 }
 
+/* Смуга обраного: швидкий стрибок до стежених областей прямо над мапою. */
+.fav-strip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.fav-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 9px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  color: var(--ink);
+  background: #fff;
+  font-size: 11px;
+  cursor: pointer;
+}
+
+.fav-chip:hover {
+  border-color: var(--teal);
+}
+
+.fav-chip.is-current {
+  border-color: var(--teal);
+  background: #e3efe9;
+  font-weight: 600;
+}
+
+:root[data-theme='dark'] .fav-chip {
+  background: #17261f;
+}
+
+:root[data-theme='dark'] .fav-chip.is-current {
+  background: #1f3a31;
+}
+
 .type-filter {
   width: fit-content;
   margin-bottom: 15px;

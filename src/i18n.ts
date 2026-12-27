@@ -383,6 +383,7 @@ const messages = {
   'panel.filterAll': { uk: 'Усі', en: 'All', pl: 'Wszystkie' },
   'panel.filterActive': { uk: 'Зі статусом', en: 'With status', pl: 'Ze statusem' },
   'panel.favorites': { uk: 'Обрані', en: 'Favorites', pl: 'Ulubione' },
+  'panel.favStrip': { uk: 'Обрані регіони: стрибок на мапу', en: 'Favorite regions: jump to map', pl: 'Ulubione regiony: skok na mapę' },
   'panel.sortAria': { uk: 'Сортування списку регіонів', en: 'Region list sorting', pl: 'Sortowanie listy regionów' },
   'panel.sort.severity': { uk: 'За вагою', en: 'By severity', pl: 'Wg ważności' },
   'panel.sort.severityHint': { uk: 'Спершу області з тривогою, червоні попереду', en: 'Regions with alerts first, red ahead', pl: 'Najpierw regiony z alarmem, czerwone na górze' },
