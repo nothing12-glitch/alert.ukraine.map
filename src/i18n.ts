@@ -150,6 +150,9 @@ const messages = {
   'replay.hint': { uk: 'Перегляньте, як тривоги рухались протягом доби; крок — 5 хвилин', en: 'Review how alerts moved through the day; step is 5 minutes', pl: 'Zobacz, jak alarmy przesuwały się w ciągu dnia; krok to 5 minut' },
   'replay.live': { uk: 'наживо', en: 'live', pl: 'na żywo' },
   'replay.now': { uk: 'До живих даних', en: 'Back to live', pl: 'Wróć do danych na żywo' },
+  'week.title': { uk: 'Тиждень тривог', en: 'Alert week', pl: 'Tydzień alarmów' },
+  'week.hint': { uk: 'Скільки п’ятихвилинних кошиків области були під тривогою за останні 7 днів (UTC)', en: 'Five-minute buckets a region spent under alert over the last 7 days (UTC)', pl: 'Pięciominutowe koszyki alarmów w regionie z ostatnich 7 dni (UTC)' },
+  'week.aria': { uk: 'Графік тривог за останні сім днів', en: 'Alert chart for the last seven days', pl: 'Wykres alarmów z ostatnich siedmiu dni' },
   'spark.aria': {
     uk: 'Активні області за останню годину',
     en: 'Active regions over the last hour',

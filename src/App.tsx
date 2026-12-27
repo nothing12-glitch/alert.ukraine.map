@@ -442,6 +442,18 @@ export function replayView(bucket: DayBucket): { statuses: Record<string, AlertS
   return { statuses, levels }
 }
 
+// Тиждень тримається окремим стегом: добовий буфер на 288 кошиків для 7 днів замалий.
+export function upsertWeekTotal(
+  totals: Record<string, { active: number; red: number }>,
+  day: string,
+  fresh: { active: number; red: number },
+  keep = 8,
+) {
+  const next = { ...totals, [day]: fresh }
+  for (const key of Object.keys(next).sort().reverse().slice(keep)) delete next[key]
+  return next
+}
+
 function appendDayBucket(buckets: DayBucket[], bucket: DayBucket): DayBucket[] {
   const last = buckets[buckets.length - 1]
   if (last && bucket.minute < last.minute) return buckets
@@ -834,6 +846,9 @@ function App() {
     () => readStored<Record<string, HourlySample[]>>('alert-map-region-hourly', {}),
   )
   const [dayHistory, setDayHistory] = useState<DayBucket[]>(() => readStored<DayBucket[]>(dayHistoryKey, []))
+  const [weekTotals, setWeekTotals] = useState<Record<string, { active: number; red: number }>>(
+    () => readStored('alert-map-week-totals', {}),
+  )
   const [copied, setCopied] = useState(false)
   const [linkCopied, setLinkCopied] = useState(false)
   const [mapFullscreen, setMapFullscreen] = useState(false)
@@ -1085,6 +1100,16 @@ function App() {
   useEffect(() => writeStored('alert-map-hourly', hourlySamples), [hourlySamples])
   useEffect(() => writeStored('alert-map-region-hourly', regionHistory), [regionHistory])
   useEffect(() => writeStored(dayHistoryKey, dayHistory), [dayHistory])
+  useEffect(() => writeStored('alert-map-week-totals', weekTotals), [weekTotals])
+  useEffect(() => {
+    if (!dayHistory.length) return
+    const day = utcDayOf(new Date(dayHistory[dayHistory.length - 1].minute * dayBucketMs))
+    const totals = dayHistory.reduce(
+      (acc, bucket) => ({ active: acc.active + bucket.active.length, red: acc.red + bucket.red.length }),
+      { active: 0, red: 0 },
+    )
+    setWeekTotals((current) => upsertWeekTotal(current, day, totals))
+  }, [dayHistory])
 
   const typeFilteredAlerts = alerts.filter((alert) => {
     if (typeFilter === 'air') return isAirAlert(alert)
@@ -1225,6 +1250,21 @@ function App() {
     }
     return out
   }, [replayBucket, lang, t])
+  const weekBars = useMemo(() => {
+    const locale = lang === 'uk' ? 'uk-UA' : lang === 'pl' ? 'pl-PL' : 'en-US'
+    const days = [6, 5, 4, 3, 2, 1, 0].map((back) => {
+      const day = utcDayOf(new Date(tickAt - back * 86_400_000))
+      const totals = weekTotals[day]
+      const label = new Date(`${day}T12:00:00Z`).toLocaleDateString(locale, { weekday: 'short', timeZone: 'UTC' })
+      return { day, label, active: totals?.active ?? 0, red: totals?.red ?? 0 }
+    })
+    const peak = Math.max(1, ...days.map((d) => d.active))
+    return days.map((d) => ({
+      ...d,
+      redPercent: (d.red / peak) * 100,
+      yellowPercent: ((d.active - d.red) / peak) * 100,
+    }))
+  }, [weekTotals, tickAt, lang])
   const regionLabels = Object.fromEntries(
     regions.map((region) => {
       const state = statuses[region.id] ?? 'unknown'
@@ -2249,6 +2289,22 @@ function App() {
             ))}
           </ol>
         ) : <p className="day-hint">{t('day.empty')}</p>}
+
+        <div className="week-head">
+          <span className="eyebrow">{t('week.title')}</span>
+          <span className="day-meta">{t('week.hint')}</span>
+        </div>
+        <div className="week-chart" role="img" aria-label={t('week.aria')}>
+          {weekBars.map((bar) => (
+            <div key={bar.day} className="week-col" title={`${bar.day} · ${formatMinutes(lang, bar.active * 5)} · ${formatMinutes(lang, bar.red * 5)}`}>
+              <span className="week-bar">
+                <i className="week-red" style={{ height: `${bar.redPercent}%` }} />
+                <i className="week-yellow" style={{ height: `${bar.yellowPercent}%` }} />
+              </span>
+              <span className="week-label">{bar.label}</span>
+            </div>
+          ))}
+        </div>
       </details>
 
       <footer className="app-footer">

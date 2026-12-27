@@ -11,6 +11,7 @@ import {
   normalizeLocation,
   raionBaseName,
   replayView,
+  upsertWeekTotal,
   worstThreat,
   type OfficialAlert,
   type ToastEvent,
@@ -200,6 +201,30 @@ describe('replayView', () => {
   it('covers every map region', () => {
     const view = replayView({ minute: 0, active: [], red: [] })
     expect(Object.keys(view.statuses).length).toBeGreaterThanOrEqual(24)
+  })
+})
+
+describe('upsertWeekTotal', () => {
+  it('replaces the total for an existing day', () => {
+    const next = upsertWeekTotal({ '2026-12-25': { active: 10, red: 4 } }, '2026-12-25', { active: 20, red: 9 })
+    expect(next['2026-12-25']).toEqual({ active: 20, red: 9 })
+  })
+
+  it('prunes the oldest days beyond the retention window', () => {
+    const totals: Record<string, { active: number; red: number }> = {}
+    for (let day = 1; day <= 10; day += 1) {
+      totals[`2026-12-${String(day).padStart(2, '0')}`] = { active: day, red: 0 }
+    }
+    const next = upsertWeekTotal(totals, '2026-12-11', { active: 1, red: 1 }, 8)
+    expect(Object.keys(next)).toHaveLength(8)
+    expect(next['2026-12-01']).toBeUndefined()
+    expect(next['2026-12-11']).toEqual({ active: 1, red: 1 })
+  })
+
+  it('does not mutate the incoming map', () => {
+    const totals = { '2026-12-25': { active: 10, red: 4 } }
+    upsertWeekTotal(totals, '2026-12-26', { active: 5, red: 2 })
+    expect(Object.keys(totals)).toEqual(['2026-12-25'])
   })
 })
 
