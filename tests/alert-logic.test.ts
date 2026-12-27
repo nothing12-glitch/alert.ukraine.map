@@ -25,6 +25,7 @@ import {
   topDangerEntries,
   upsertWeekTotal,
   worstThreat,
+  zoneClockAt,
   type ActivityEvent,
   type OfficialAlert,
   type ToastEvent,
@@ -474,6 +475,13 @@ describe('alertSessions', () => {
     expect(bucketClock(0)).toBe('00:00')
     expect(bucketClock(13)).toBe('01:05')
     expect(bucketClock(287)).toBe('23:55')
+  })
+
+  it('applies positive and negative zone offsets with wraparound', () => {
+    expect(zoneClockAt(0, 0)).toBe('00:00')
+    expect(zoneClockAt(13, 120)).toBe('03:05')
+    expect(zoneClockAt(287, 120)).toBe('01:55')
+    expect(zoneClockAt(0, -120)).toBe('22:00')
   })
 })
 

@@ -510,6 +510,12 @@ export function bucketClock(minute: number) {
   return `${String(Math.floor(total / 60) % 24).padStart(2, '0')}:${String(total % 60).padStart(2, '0')}`
 }
 
+// Час кошика (5-хв крок) зі зсувом у хвилях: 0 — UTC, додатний — східний бік.
+export function zoneClockAt(minute5: number, offsetMinutes: number): string {
+  const total = (((minute5 * 5 + offsetMinutes) % 1440) + 1440) % 1440
+  return `${String(Math.floor(total / 60)).padStart(2, '0')}:${String(total % 60).padStart(2, '0')}`
+}
+
 // Безперервні сесії тривоги області: суміжні кошики (5-хв крок) злипаються в одну.
 export function alertSessions(buckets: DayBucket[], regionId: string): AlertSession[] {
   const sessions: AlertSession[] = []
@@ -1004,6 +1010,7 @@ function App() {
   const [mapFullscreen, setMapFullscreen] = useState(false)
   const [mapMode, setMapMode] = useState<'fill' | 'dots'>(() => (readStored<string>('alert-map-map-mode', 'fill') === 'dots' ? 'dots' : 'fill'))
   const [compareIds, setCompareIds] = useState<string[]>(() => readStored<string[]>('alert-map-compare', []))
+  const [timeZone, setTimeZone] = useState<'utc' | 'local'>(() => (readStored<string>('alert-map-timezone', 'utc') === 'local' ? 'local' : 'utc'))
   const [replayMinute, setReplayMinute] = useState<number | null>(null)
   const [historyExpanded, setHistoryExpanded] = useState(false)
   const [logFilter, setLogFilter] = useState<ActivityLogFilter>('all')
@@ -1277,6 +1284,7 @@ function App() {
   useEffect(() => writeStored('alert-map-week-totals', weekTotals), [weekTotals])
   useEffect(() => writeStored('alert-map-map-mode', mapMode), [mapMode])
   useEffect(() => writeStored('alert-map-compare', compareIds), [compareIds])
+  useEffect(() => writeStored('alert-map-timezone', timeZone), [timeZone])
   useEffect(() => {
     if (!dayHistory.length) return
     const day = utcDayOf(new Date(dayHistory[dayHistory.length - 1].minute * dayBucketMs))
@@ -1614,6 +1622,8 @@ function App() {
       raions: summaries[id]?.raions.length ?? 0,
     }]
   }), [compareIds, lang, clearedIds, statuses, regionLevels, dangerById, dayStats, summaries])
+  const tzOffset = timeZone === 'local' ? -new Date(tickAt).getTimezoneOffset() : 0
+  const tzSuffix = timeZone === 'local' ? t('time.local') : 'UTC'
   const dayRanking = useMemo(() => Object.entries(dayStats.minutes)
     .map(([id, minutes]) => ({ id, minutes, red: dayStats.redById[id] ?? 0 }))
     .filter((item) => item.minutes > 0)
@@ -2043,6 +2053,17 @@ function App() {
               </div>
             </div>
             <div className="settings-group">
+              <span className="raion-heading">{t('settings.time')}</span>
+              <div className="settings-row">
+                <button type="button" className={timeZone === 'utc' ? 'filter-active' : ''} aria-pressed={timeZone === 'utc'} onClick={() => setTimeZone('utc')}>
+                  <Clock3 size={14} /> {t('settings.timeUtc')}
+                </button>
+                <button type="button" className={timeZone === 'local' ? 'filter-active' : ''} aria-pressed={timeZone === 'local'} onClick={() => setTimeZone('local')}>
+                  <Clock3 size={14} /> {t('settings.timeLocal')}
+                </button>
+              </div>
+            </div>
+            <div className="settings-group">
               <span className="raion-heading">{t('settings.notifications')}</span>
               <div className="settings-row">
                 <button type="button" className={notifySound ? 'filter-active' : ''} aria-pressed={notifySound} onClick={() => setNotifySound((current) => !current)}>
@@ -2400,13 +2421,13 @@ function App() {
                 )}
                 {dayHistory.length > 1 && (
                   <div className="hour-strip-block">
-                    <span className="raion-heading">{t('selected.hours')}</span>
+                    <span className="raion-heading">{t('selected.hours', { zone: tzSuffix })}</span>
                     <div className="hour-strip" role="img" aria-label={t('selected.hoursAria', { region: displayTitle(selectedRegion) })}>
                       {hourCellsFromDay(dayHistory, selectedRegion.id).map((cell, hour) => (
                         <i
                           key={hour}
                           className={`hour-cell${cell ? ` level-${cell}` : ''}`}
-                          title={`${String(hour).padStart(2, '0')}:00 UTC · ${cell ? t(cell === 'red' ? 'levelWord.red' : 'levelWord.yellow') : t('status.clear')}`}
+                          title={`${zoneClockAt(hour * 12, tzOffset)} · ${cell ? t(cell === 'red' ? 'levelWord.red' : 'levelWord.yellow') : t('status.clear')} (${tzSuffix})`}
                         />
                       ))}
                     </div>
@@ -2414,7 +2435,7 @@ function App() {
                       <ul className="session-list" aria-label={t('selected.sessionsAria', { region: displayTitle(selectedRegion) })}>
                         {daySessions.slice(-6).map((session) => (
                           <li key={session.start}>
-                            <span className="session-clock">{bucketClock(session.start)}–{bucketClock(session.end)}</span>
+                            <span className="session-clock">{zoneClockAt(session.start, tzOffset)}–{zoneClockAt(session.end, tzOffset)}</span>
                             <small>{formatMinutes(lang, (session.end - session.start) * 5)}</small>
                           </li>
                         ))}
