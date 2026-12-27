@@ -159,6 +159,8 @@ const messages = {
   'week.colShare': { uk: 'Частка', en: 'Share', pl: 'Udział' },
   'week.colRed': { uk: 'Червоний', en: 'Red', pl: 'Czerwony' },
   'week.worst': { uk: 'Найгірший день тижня — {day}', en: 'The worst day of the week is {day}', pl: 'Najgorszy dzień tygodnia to {day}' },
+  'week.fortnight': { uk: 'Тренд за два тижні', en: 'Two-week trend', pl: 'Trend dwutygodniowy' },
+  'week.fortnightAria': { uk: 'Мінімал трену за два тижні, пік {peak} хвилин', en: 'Two-week trend sparkline, peak {peak} minutes', pl: 'Sparkline trendu dwutygodniowego, szczyt {peak} minut' },
   'day.topRaions': { uk: 'Райони-лідери зараз', en: 'Top raions right now', pl: 'Rejony liderzy teraz' },
   'trend.up': { uk: 'На {n} більше тривог, ніж пів години тому', en: '{n} more alerts than half an hour ago', pl: 'O {n} więcej alarmów niż pół godziny temu' },
   'trend.down': { uk: 'На {n} менше тривог, ніж пів години тому', en: '{n} fewer alerts than half an hour ago', pl: 'O {n} mniej alarmów niż pół godziny temu' },

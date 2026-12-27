@@ -1532,6 +1532,27 @@
 .week-table-block {
   margin-top: 8px;
 }
+.fortnight-block {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 6px;
+}
+.fortnight-spark {
+  flex: 1;
+  min-width: 0;
+  height: 22px;
+}
+.fortnight-spark polyline {
+  fill: none;
+  stroke: var(--teal);
+  stroke-width: 1.4;
+  vector-effect: non-scaling-stroke;
+}
+.fortnight-spark .fortnight-peak {
+  fill: var(--alert);
+}
+
 .week-table-block summary {
   cursor: pointer;
   font-size: 11px;

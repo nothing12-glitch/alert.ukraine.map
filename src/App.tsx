@@ -686,7 +686,7 @@ export function upsertWeekTotal(
   totals: Record<string, { active: number; red: number }>,
   day: string,
   fresh: { active: number; red: number },
-  keep = 8,
+  keep = 15,
 ) {
   const next = { ...totals, [day]: fresh }
   for (const key of Object.keys(next).sort().reverse().slice(keep)) delete next[key]
@@ -707,6 +707,18 @@ export function weekShares(values: number[]): number[] {
 export function worstDayIndex(values: number[]): number {
   const peak = Math.max(...values)
   return peak > 0 ? values.indexOf(peak) : -1
+}
+
+// Останні N UTC-днів із сумарними активними кошиками; неминучі пропуски стають нулем.
+export function lastFortnightDays(totals: Record<string, { active: number; red: number }>, fromDay: string, days = 15): { day: string; active: number }[] {
+  const out: { day: string; active: number }[] = []
+  const base = Date.parse(`${fromDay}T00:00:00Z`)
+  if (!Number.isFinite(base)) return out
+  for (let back = days - 1; back >= 0; back -= 1) {
+    const day = new Date(base - back * 86_400_000).toISOString().slice(0, 10)
+    out.push({ day, active: totals[day]?.active ?? 0 })
+  }
+  return out
 }
 
 // Рейтинг районів за кількістю активних тривог: назви нормалізуємо до основи,
@@ -3259,6 +3271,25 @@ function App() {
             </div>
           ))}
         </div>
+
+        {(() => {
+          const fortnight = lastFortnightDays(weekTotals, utcDayOf(new Date(tickAt)), 15)
+          const peak = Math.max(1, ...fortnight.map((day) => day.active))
+          const values = fortnight.map((day) => day.active / peak)
+          const points = sparkPoints(values, 100, 22)
+          if (!points) return null
+          return (
+            <div className="fortnight-block">
+              <span className="day-meta">{t('week.fortnight')}</span>
+              <svg className="fortnight-spark" viewBox="0 0 100 22" preserveAspectRatio="none" role="img" aria-label={t('week.fortnightAria', { peak: peak * 5 })}>
+                <polyline points={points} />
+                {fortnight.map((day, index) => day.active === peak && (
+                  <circle key={day.day} cx={(index / (fortnight.length - 1)) * 100} cy={22 - day.active / peak * 22} r={1.4} className="fortnight-peak" />
+                ))}
+              </svg>
+            </div>
+          )
+        })()}
 
         <details className="week-table-block">
           <summary>{t('week.table')}</summary>

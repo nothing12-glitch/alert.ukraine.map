@@ -22,6 +22,7 @@ import {
   groupHistoryByDay,
   groupToastEvents,
   hourCellsFromDay,
+  lastFortnightDays,
   isQuietHour,
   normalizeLocation,
   normalizeMapMode,
@@ -814,5 +815,31 @@ describe('pushToast', () => {
 
   it('honours a custom limit', () => {
     expect(pushToast(['a'], 'b', 1)).toEqual(['b'])
+  })
+})
+
+describe('lastFortnightDays', () => {
+  it('builds a gapless ordered window ending today', () => {
+    const days = lastFortnightDays({ '2026-12-26': { active: 40, red: 10 } }, '2026-12-27', 3)
+    expect(days).toEqual([
+      { day: '2026-12-25', active: 0 },
+      { day: '2026-12-26', active: 40 },
+      { day: '2026-12-27', active: 0 },
+    ])
+  })
+
+  it('returns nothing for an invalid start day', () => {
+    expect(lastFortnightDays({}, 'not-a-date', 15)).toEqual([])
+  })
+
+  it('keeps fifteen days by default retention in upsertWeekTotal', () => {
+    const totals: Record<string, { active: number; red: number }> = {}
+    for (let day = 1; day <= 20; day += 1) {
+      totals[`2026-12-${String(day).padStart(2, '0')}`] = { active: day, red: 0 }
+    }
+    const next = upsertWeekTotal(totals, '2026-12-20', { active: 20, red: 5 })
+    expect(Object.keys(next)).toHaveLength(15)
+    expect(next['2026-12-05']).toBeUndefined()
+    expect(next['2026-12-06']).toBeDefined()
   })
 })
