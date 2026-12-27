@@ -16,6 +16,7 @@ import {
   Keyboard,
   Layers,
   Link2,
+  List,
   MapPinned,
   Maximize2,
   Monitor,
@@ -79,6 +80,13 @@ type UpdateMode = 'poll' | 'live'
 type Theme = 'light' | 'dark'
 type ThemeMode = 'auto' | Theme
 export type PaletteMode = 'default' | 'cb'
+
+export type DensityMode = 'comfort' | 'compact'
+
+// Режим щільності інтерфейсу: компакт вміщує більше рядків на екран.
+export function nextDensity(density: DensityMode): DensityMode {
+  return density === 'comfort' ? 'compact' : 'comfort'
+}
 
 // Паліта Окібе-Іто: сумісна з найпоширенішими типами дальтонізму.
 export function nextPalette(current: PaletteMode): PaletteMode {
@@ -1011,6 +1019,7 @@ function App() {
   const [mapMode, setMapMode] = useState<'fill' | 'dots'>(() => (readStored<string>('alert-map-map-mode', 'fill') === 'dots' ? 'dots' : 'fill'))
   const [compareIds, setCompareIds] = useState<string[]>(() => readStored<string[]>('alert-map-compare', []))
   const [timeZone, setTimeZone] = useState<'utc' | 'local'>(() => (readStored<string>('alert-map-timezone', 'utc') === 'local' ? 'local' : 'utc'))
+  const [density, setDensity] = useState<DensityMode>(() => (readStored<string>('alert-map-density', 'comfort') === 'compact' ? 'compact' : 'comfort'))
   const [replayMinute, setReplayMinute] = useState<number | null>(null)
   const [historyExpanded, setHistoryExpanded] = useState(false)
   const [logFilter, setLogFilter] = useState<ActivityLogFilter>('all')
@@ -1082,6 +1091,12 @@ function App() {
     else delete document.documentElement.dataset.palette
     writeStored('alert-map-palette', palette)
   }, [palette])
+
+  useEffect(() => {
+    if (density === 'compact') document.documentElement.dataset.density = 'compact'
+    else delete document.documentElement.dataset.density
+    writeStored('alert-map-density', density)
+  }, [density])
 
   // Модалка забирає фокус на кнопці закриття: Escape та Tab одразу працюють у діалозі.
   useEffect(() => {
@@ -2038,6 +2053,9 @@ function App() {
                 </button>
                 <button type="button" className={palette === 'cb' ? 'filter-active' : ''} aria-pressed={palette === 'cb'} onClick={() => setPalette(palette === 'cb' ? 'default' : 'cb')}>
                   <Contrast size={14} /> {t('settings.paletteCb')}
+                </button>
+                <button type="button" className={density === 'compact' ? 'filter-active' : ''} aria-pressed={density === 'compact'} onClick={() => setDensity(nextDensity(density))}>
+                  <List size={14} /> {t('settings.compact')}
                 </button>
               </div>
             </div>

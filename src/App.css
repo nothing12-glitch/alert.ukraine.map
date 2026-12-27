@@ -3383,3 +3383,21 @@
 :root[data-theme='dark'] .radar-shape {
   fill: color-mix(in srgb, var(--map-active) 38%, transparent);
 }
+
+:root[data-density='compact'] .region-row {
+  min-height: 28px;
+  padding: 2px 5px;
+  gap: 7px;
+}
+
+:root[data-density='compact'] .row-status {
+  font-size: 10px;
+}
+
+:root[data-density='compact'] .day-panel {
+  padding-inline: 10px;
+}
+
+:root[data-density='compact'] .activity-event {
+  padding-block: 3px;
+}

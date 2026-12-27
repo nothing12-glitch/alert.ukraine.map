@@ -18,6 +18,7 @@ import {
   hourCellsFromDay,
   isQuietHour,
   normalizeLocation,
+  nextDensity,
   nextPalette,
   orderRaionTiles,
   raionBaseName,
@@ -307,6 +308,13 @@ describe('nextPalette', () => {
   it('cycles between the default and color-blind palettes', () => {
     expect(nextPalette('default')).toBe('cb')
     expect(nextPalette('cb')).toBe('default')
+  })
+})
+
+describe('nextDensity', () => {
+  it('toggles between comfortable and compact spacing', () => {
+    expect(nextDensity('comfort')).toBe('compact')
+    expect(nextDensity('compact')).toBe('comfort')
   })
 })
 
