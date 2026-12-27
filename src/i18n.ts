@@ -221,6 +221,12 @@ const messages = {
   },
   'print.score': { uk: 'індекс небезпеки {score}', en: 'danger index {score}', pl: 'wskaźnik zagrożenia {score}' },
   'print.none': { uk: 'Наразі жодна область не позначена як небезпечна.', en: 'No region is currently marked as dangerous.', pl: 'Żaden region nie jest obecnie oznaczony jako niebezpieczny.' },
+  'print.tableTitle': { uk: 'Звід по всіх областях', en: 'Report for all oblasts', pl: 'Raport dla wszystkich obwodów' },
+  'print.colRegion': { uk: 'Область', en: 'Oblast', pl: 'Obwód' },
+  'print.colState': { uk: 'Стан', en: 'State', pl: 'Stan' },
+  'print.colDanger': { uk: 'Індекс', en: 'Index', pl: 'Indeks' },
+  'print.colToday': { uk: 'Сьогодні', en: 'Today', pl: 'Dziś' },
+  'print.colRaions': { uk: 'Районів', en: 'Raions', pl: 'Rejony' },
   'spark.aria': {
     uk: 'Активні області за останню годину',
     en: 'Active regions over the last hour',

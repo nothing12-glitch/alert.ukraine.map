@@ -3376,6 +3376,33 @@ function App() {
         ) : (
           <p>{t('print.none')}</p>
         )}
+
+        <h3>{t('print.tableTitle')}</h3>
+        <table className="print-table">
+          <thead>
+            <tr>
+              <th>{t('print.colRegion')}</th>
+              <th>{t('print.colState')}</th>
+              <th>{t('print.colDanger')}</th>
+              <th>{t('print.colToday')}</th>
+              <th>{t('print.colRaions')}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {regions.map((region) => {
+              const state = statuses[region.id] ?? 'unknown'
+              return (
+                <tr key={region.id}>
+                  <td>{displayTitle(region)}</td>
+                  <td>{regionLabels[region.id] ?? t(statusKeys[state])}</td>
+                  <td>{dangerById[region.id] ?? 0}</td>
+                  <td>{formatMinutes(lang, dayStats.minutes[region.id] ?? 0)}</td>
+                  <td>{(summaries[region.id]?.raions ?? []).length}</td>
+                </tr>
+              )
+            })}
+          </tbody>
+        </table>
       </div>
 
       <footer className="app-footer">

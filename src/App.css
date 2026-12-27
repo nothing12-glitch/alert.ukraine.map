@@ -3204,6 +3204,26 @@
     padding: 0;
   }
 
+  .print-table {
+    width: 100%;
+    margin-top: 8px;
+    border-collapse: collapse;
+    font-size: 10px;
+  }
+  .print-table th,
+  .print-table td {
+    padding: 2px 6px;
+    border: 1px solid #9fb0a5;
+    text-align: left;
+  }
+  .print-table th {
+    background: #eef2ee;
+  }
+  .print-only h3 {
+    margin: 14px 0 0;
+    font-size: 12px;
+  }
+
   .workspace {
     display: block;
   }
