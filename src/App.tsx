@@ -291,6 +291,25 @@ const kindKeys: Record<ThreatKind, MessageKey> = {
 
 const legendKinds: ThreatKind[] = ['artillery', 'urban', 'chemical', 'radiation', 'other']
 
+export const radarKinds: ThreatKind[] = ['air', 'artillery', 'urban', 'chemical', 'radiation', 'other']
+
+// Кількість активних тривог кожного виду для радар-профілю загроз.
+export function kindTotals(alerts: OfficialAlert[]): Record<ThreatKind, number> {
+  const totals = { air: 0, artillery: 0, urban: 0, chemical: 0, radiation: 0, other: 0 } as Record<ThreatKind, number>
+  for (const alert of alerts) totals[getThreatKind(alert)] += 1
+  return totals
+}
+
+// Вершини багатокутника радара: вісь 0 спрямована вгору, найбільше значення — за радіус.
+export function radarPolygon(values: number[], radius: number): { x: number; y: number }[] {
+  const max = Math.max(1, ...values)
+  return values.map((value, index) => {
+    const angle = (Math.PI * 2 * index) / Math.max(1, values.length) - Math.PI / 2
+    const r = (value / max) * radius
+    return { x: Math.cos(angle) * r, y: Math.sin(angle) * r }
+  })
+}
+
 // Порядок, за яким одна загроза перекриває іншу кольором на мапі: повітряна тривога
 // майже завжди супровідна, тож спеціальні загрози (радіація, хімія) головують.
 const kindPriority: Record<ThreatKind, number> = {
@@ -2848,6 +2867,45 @@ function App() {
             </div>
           ))}
         </div>
+
+        <div className="week-head">
+          <span className="eyebrow">{t('radar.title')}</span>
+          <span className="day-meta">{t('radar.hint')}</span>
+        </div>
+        {(() => {
+          const totals = kindTotals(typeFilteredAlerts)
+          const values = radarKinds.map((kind) => totals[kind])
+          const points = radarPolygon(values, 44)
+          const labels = radarPolygon(values.map(() => 1), 56)
+          const grid = [0.33, 0.66, 1].map((scale) => radarPolygon([1, 1, 1, 1, 1, 1], 44 * scale))
+          const toAttr = (list: { x: number; y: number }[]) => list.map((p) => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' ')
+          const hasAny = values.some((value) => value > 0)
+          return (
+            <div className="radar-wrap" role="img" aria-label={t('radar.aria', { kinds: radarKinds.map((kind, index) => `${t(kindKeys[kind])}: ${values[index]}`).join(', ') })}>
+              <svg viewBox="-64 -64 128 128" className="radar-svg">
+                {grid.map((ring, index) => (
+                  <polygon key={index} points={toAttr(ring)} className="radar-grid" />
+                ))}
+                {radarKinds.map((kind, index) => (
+                  <line key={kind} x1={0} y1={0} x2={labels[index].x} y2={labels[index].y} className="radar-axis" />
+                ))}
+                <polygon points={toAttr(points)} className={`radar-shape${hasAny ? '' : ' is-empty'}`} />
+                {radarKinds.map((kind, index) => (
+                  <text
+                    key={kind}
+                    x={labels[index].x}
+                    y={labels[index].y}
+                    className="radar-label"
+                    textAnchor={Math.abs(labels[index].x) < 4 ? 'middle' : labels[index].x > 0 ? 'start' : 'end'}
+                    dominantBaseline="middle"
+                  >
+                    {t(kindKeys[kind])} {values[index] || ''}
+                  </text>
+                ))}
+              </svg>
+            </div>
+          )
+        })()}
       </details>
 
       <div className="print-only" aria-hidden="true">

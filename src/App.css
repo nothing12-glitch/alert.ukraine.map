@@ -3337,3 +3337,49 @@
     display: none;
   }
 }
+
+.radar-wrap {
+  display: flex;
+  justify-content: center;
+  padding: 2px 0 6px;
+}
+
+.radar-svg {
+  width: 190px;
+  height: 190px;
+  overflow: visible;
+}
+
+.radar-grid {
+  fill: none;
+  stroke: var(--line);
+  stroke-width: 0.6;
+}
+
+.radar-axis {
+  stroke: var(--line);
+  stroke-width: 0.5;
+}
+
+.radar-shape {
+  fill: color-mix(in srgb, var(--map-active) 28%, transparent);
+  stroke: var(--map-active);
+  stroke-width: 1.2;
+  stroke-linejoin: round;
+  transition: all 200ms ease;
+}
+
+.radar-shape.is-empty {
+  fill: none;
+  stroke: var(--line);
+}
+
+.radar-label {
+  font-family: var(--mono);
+  font-size: 6.5px;
+  fill: var(--muted);
+}
+
+:root[data-theme='dark'] .radar-shape {
+  fill: color-mix(in srgb, var(--map-active) 38%, transparent);
+}

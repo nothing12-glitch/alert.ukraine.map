@@ -8,6 +8,8 @@ import {
   dangerTierClass,
   dayTotals,
   filterActivityEvents,
+  kindTotals,
+  radarPolygon,
   toggleCompare,
   getAlertLevel,
   getAlertScope,
@@ -472,6 +474,36 @@ describe('alertSessions', () => {
     expect(bucketClock(0)).toBe('00:00')
     expect(bucketClock(13)).toBe('01:05')
     expect(bucketClock(287)).toBe('23:55')
+  })
+})
+
+describe('radarPolygon', () => {
+  it('scales the largest value to the full radius and points the first axis up', () => {
+    const points = radarPolygon([2, 1, 0], 40)
+    expect(points[0].x).toBeCloseTo(0)
+    expect(points[0].y).toBeCloseTo(-40)
+    expect(points[1].x).toBeCloseTo(17.32)
+    expect(points[1].y).toBeCloseTo(10)
+    expect(points[2].x).toBeCloseTo(0)
+    expect(points[2].y).toBeCloseTo(0)
+  })
+
+  it('collapses to the center when there are no alerts', () => {
+    const points = radarPolygon([0, 0, 0, 0], 44)
+    expect(points.every((point) => point.x === 0 && point.y === 0)).toBe(true)
+  })
+})
+
+describe('kindTotals', () => {
+  it('counts alerts per threat kind', () => {
+    const totals = kindTotals([
+      makeAlert(),
+      makeAlert({ type: 'Хімічна тривога' }),
+      makeAlert({ type: 'Ракетна небезпека' }),
+    ])
+    expect(totals.air).toBe(1)
+    expect(totals.chemical).toBe(1)
+    expect(totals.other).toBe(1)
   })
 })
 
