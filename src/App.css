@@ -1157,6 +1157,55 @@
   margin-top: 9px;
 }
 
+/* Розбивка активних тривог за типами: рядки-кнопки керують фільтром air/other. */
+.type-breakdown {
+  display: grid;
+  gap: 2px;
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.type-breakdown button {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 8px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  color: var(--ink);
+  background: transparent;
+  font-size: 11px;
+  cursor: pointer;
+  text-align: left;
+}
+
+.type-breakdown button:hover {
+  border-color: var(--line);
+  background: #eef3ef;
+}
+
+.type-breakdown button.filter-active {
+  border-color: var(--teal, #2c7a67);
+  background: #e3efe9;
+  font-weight: 600;
+}
+
+.type-breakdown .type-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.type-breakdown b {
+  font-family: var(--mono);
+  font-size: 10px;
+  color: var(--muted);
+}
+
 .region-filters button {
   min-height: 29px;
   flex: 1;
@@ -1760,6 +1809,14 @@
   color: var(--ink);
   background: #263b32;
   box-shadow: none;
+}
+
+:root[data-theme='dark'] .type-breakdown button:hover {
+  background: #1b2c25;
+}
+
+:root[data-theme='dark'] .type-breakdown button.filter-active {
+  background: #1f3a31;
 }
 
 :root[data-theme='dark'] .region-actions button,

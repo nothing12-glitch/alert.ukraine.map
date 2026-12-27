@@ -1200,6 +1200,17 @@ function App() {
   const partialRegionCount = Object.keys(partialCounts).length
   const airAlertCount = typeFilteredAlerts.filter(isAirAlert).length
   const otherThreatCount = typeFilteredAlerts.length - airAlertCount
+  // Розбивка береться з повного потоку, щоб кнопки фільтра не «з’їдали» решту типів.
+  const typeBreakdown = useMemo(() => {
+    const counts = new Map<string, { n: number; kind: ThreatKind; isAir: boolean }>()
+    for (const alert of alerts) {
+      const label = alertTypeLabel(lang, alert.type)
+      const prev = counts.get(label)
+      if (prev) prev.n += 1
+      else counts.set(label, { n: 1, kind: getThreatKind(alert), isAir: isAirAlert(alert) })
+    }
+    return [...counts.entries()].sort((left, right) => right[1].n - left[1].n || left[0].localeCompare(right[0], lang)).slice(0, 6)
+  }, [alerts, lang])
   const selectedRegion = regions.find((region) => region.id === selectedId)
   const selectedAlerts = selectedRegion
     ? typeFilteredAlerts.filter((alert) => getAlertRegionId(alert) === selectedRegion.id && getAlertScope(alert) === 'oblast')
@@ -1870,6 +1881,29 @@ function App() {
             <button type="button" className={regionFilter === 'active' ? 'filter-active' : ''} onClick={() => setRegionFilter('active')}>{t('panel.filterActive')}</button>
             <button type="button" className={regionFilter === 'favorite' ? 'filter-active' : ''} onClick={() => setRegionFilter('favorite')}>{t('panel.favorites')} <span>{favorites.length}</span></button>
           </div>
+
+          {feedReady && typeBreakdown.length > 0 && (
+            <ul className="type-breakdown" aria-label={t('panel.typesTitle')}>
+              {typeBreakdown.map(([label, info]) => {
+                const target: TypeFilter = info.isAir ? 'air' : 'other'
+                const isActive = typeFilter === target
+                return (
+                  <li key={label}>
+                    <button
+                      type="button"
+                      className={isActive ? 'filter-active' : ''}
+                      aria-pressed={isActive}
+                      onClick={() => setTypeFilter(isActive ? 'all' : target)}
+                    >
+                      <i className={`legend-dot legend-kind-${info.kind}`} />
+                      <span className="type-name">{label}</span>
+                      <b>{info.n}</b>
+                    </button>
+                  </li>
+                )
+              })}
+            </ul>
+          )}
 
           <div className="region-actions">
             <button type="button" className={notificationsEnabled ? 'filter-active' : ''} onClick={() => void toggleNotifications()} disabled={!('Notification' in window)} aria-pressed={notificationsEnabled} title={notificationsEnabled ? t('panel.notificationsOnHint') : t('panel.notificationsOffHint')}>
