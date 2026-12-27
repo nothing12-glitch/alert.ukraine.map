@@ -97,6 +97,11 @@ const useProxyFeed = import.meta.env.DEV || Boolean(apiBaseUrl)
 // Офіційне джерело дає не більше одного запиту на хвилину, тож знімок свіжає щохвилини.
 // Понад три пропущені хвилини — це вже збій публікації, а не просто спокійне небо.
 const staleAfterMs = 4 * 60_000
+// «Тихі години»: 23:00–07:00 за локальним часом пристрою — без тостів, звуку та пушів.
+function isQuietHour(at: number): boolean {
+  const hour = new Date(at).getHours()
+  return hour >= 23 || hour < 7
+}
 // Після п'ятнадцяти хвилин мовчання публікатора пропонуємо повідомити про збій.
 const reportAfterMs = 15 * 60_000
 const requestTimeoutMs = 12_000
@@ -817,9 +822,10 @@ function App() {
   )
   const [notifyFavoritesOnly, setNotifyFavoritesOnly] = useState(() => readStored('alert-map-notify-favorites-only', false))
   const [notifySound, setNotifySound] = useState(() => readStored('alert-map-notify-sound', true))
+  const [notifyQuiet, setNotifyQuiet] = useState(() => readStored('alert-map-notify-quiet', false))
   const previousAlerts = useRef<Map<string, OfficialAlert> | null>(null)
   const previousStates = useRef<Record<string, RegionVisual> | null>(null)
-  const notifySettings = useRef({ favoritesOnly: notifyFavoritesOnly, sound: notifySound, favorites, lang })
+  const notifySettings = useRef({ favoritesOnly: notifyFavoritesOnly, sound: notifySound, quiet: notifyQuiet, favorites, lang })
   const [installPrompt, setInstallPrompt] = useState<InstallPromptEvent | null>(null)
   const [isOffline, setIsOffline] = useState(() => !navigator.onLine)
   // Районна геометрія довантажується у фон: до її появи мапа працює цілими областями.
@@ -836,8 +842,8 @@ function App() {
   }, [])
 
   useEffect(() => {
-    notifySettings.current = { favoritesOnly: notifyFavoritesOnly, sound: notifySound, favorites, lang }
-  }, [notifyFavoritesOnly, notifySound, favorites, lang])
+    notifySettings.current = { favoritesOnly: notifyFavoritesOnly, sound: notifySound, quiet: notifyQuiet, favorites, lang }
+  }, [notifyFavoritesOnly, notifySound, notifyQuiet, favorites, lang])
 
   useEffect(() => {
     document.title = t('app.title')
@@ -931,12 +937,14 @@ function App() {
         ...endedReal.map((alert, index) => ({ id: `ended-${now}-${index}`, action: 'ended' as const, alert, at: now })),
       ]
 
+      const { favoritesOnly, sound, quiet: quietOn, favorites: favoriteIds, lang: notificationLang } = notifySettings.current
+      // Тихі години: історія поповнюється, але тостів, звуку та пушів немає.
+      const quietNow = quietOn && isQuietHour(Date.now())
+
       if (events.length) {
         setActivityHistory((current) => [...events, ...current].slice(0, 40))
-        setToast({ id: now, events: events.slice(0, 4) })
+        if (!quietNow) setToast({ id: now, events: events.slice(0, 4) })
       }
-
-      const { favoritesOnly, sound, favorites: favoriteIds, lang: notificationLang } = notifySettings.current
       const scopedThreats = favoritesOnly
         ? newAlerts.filter((alert) => {
             const regionId = getAlertRegionId(alert)
@@ -944,7 +952,7 @@ function App() {
           })
         : newAlerts
 
-      if (scopedThreats.length) notifyAboutThreats(scopedThreats, sound, notificationsEnabled, notificationLang)
+      if (scopedThreats.length && !quietNow) notifyAboutThreats(scopedThreats, sound, notificationsEnabled, notificationLang)
     }
 
     previousAlerts.current = currentAlerts
@@ -1032,6 +1040,7 @@ function App() {
   useEffect(() => writeStored('alert-map-notifications', notificationsEnabled), [notificationsEnabled])
   useEffect(() => writeStored('alert-map-notify-favorites-only', notifyFavoritesOnly), [notifyFavoritesOnly])
   useEffect(() => writeStored('alert-map-notify-sound', notifySound), [notifySound])
+  useEffect(() => writeStored('alert-map-notify-quiet', notifyQuiet), [notifyQuiet])
   useEffect(() => writeStored('alert-map-update-mode-v2', updateMode), [updateMode])
   useEffect(() => writeStored('alert-map-hourly', hourlySamples), [hourlySamples])
   useEffect(() => writeStored('alert-map-region-hourly', regionHistory), [regionHistory])
@@ -1907,6 +1916,15 @@ function App() {
               title={t('panel.soundHint')}
             >
               <Bell size={15} /> <span>{t('panel.sound')}</span>
+            </button>
+            <button
+              type="button"
+              className={notifyQuiet ? 'filter-active' : ''}
+              aria-pressed={notifyQuiet}
+              onClick={() => setNotifyQuiet((current) => !current)}
+              title={t('panel.quietHint')}
+            >
+              <Moon size={15} /> <span>{t('panel.quiet')}</span>
             </button>
           </div>
 

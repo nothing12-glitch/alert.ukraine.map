@@ -403,6 +403,12 @@ const messages = {
     pl: 'Reaguj tylko na zagrożenia w ulubionych obwodach',
   },
   'panel.sound': { uk: 'Звук', en: 'Sound', pl: 'Dźwięk' },
+  'panel.quiet': { uk: 'Тихі години', en: 'Quiet hours', pl: 'Godziny ciszy' },
+  'panel.quietHint': {
+    uk: 'З 23:00 до 07:00 не показувати тости, звук і пуші (історія лишається)',
+    en: 'From 23:00 to 07:00 suppress toasts, sound and push notifications (history still recorded)',
+    pl: 'Od 23:00 do 07:00 wycisza toasty, dźwięk i powiadomienia push (historia zostaje)',
+  },
   'panel.soundHint': {
     uk: 'Звук і вібрація при новій загрозі',
     en: 'Sound and vibration on a new threat',
