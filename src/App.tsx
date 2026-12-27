@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
+  Accessibility,
   Activity,
   ArrowUpRight,
   Bell,
@@ -1134,6 +1135,7 @@ function App() {
   const [compareIds, setCompareIds] = useState<string[]>(() => readStored<string[]>('alert-map-compare', []))
   const [timeZone, setTimeZone] = useState<'utc' | 'local'>(() => (readStored<string>('alert-map-timezone', 'utc') === 'local' ? 'local' : 'utc'))
   const [density, setDensity] = useState<DensityMode>(() => (readStored<string>('alert-map-density', 'comfort') === 'compact' ? 'compact' : 'comfort'))
+  const [highContrast, setHighContrast] = useState(() => readStored('alert-map-contrast', false))
   const [replayMinute, setReplayMinute] = useState<number | null>(null)
   const [historyExpanded, setHistoryExpanded] = useState(false)
   const [logFilter, setLogFilter] = useState<ActivityLogFilter>('all')
@@ -1219,6 +1221,12 @@ function App() {
     else delete document.documentElement.dataset.density
     writeStored('alert-map-density', density)
   }, [density])
+
+  useEffect(() => {
+    if (highContrast) document.documentElement.dataset.contrast = 'high'
+    else delete document.documentElement.dataset.contrast
+    writeStored('alert-map-contrast', highContrast)
+  }, [highContrast])
 
   // Модалка забирає фокус на кнопці закриття: Escape та Tab одразу працюють у діалозі.
   useEffect(() => {
@@ -2232,6 +2240,9 @@ function App() {
                 </button>
                 <button type="button" className={palette === 'cb' ? 'filter-active' : ''} aria-pressed={palette === 'cb'} onClick={() => setPalette(palette === 'cb' ? 'default' : 'cb')}>
                   <Contrast size={14} /> {t('settings.paletteCb')}
+                </button>
+                <button type="button" className={highContrast ? 'filter-active' : ''} aria-pressed={highContrast} onClick={() => setHighContrast((current) => !current)}>
+                  <Accessibility size={14} /> {t('settings.contrastHigh')}
                 </button>
                 <button type="button" className={density === 'compact' ? 'filter-active' : ''} aria-pressed={density === 'compact'} onClick={() => setDensity(nextDensity(density))}>
                   <List size={14} /> {t('settings.compact')}

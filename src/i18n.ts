@@ -178,6 +178,7 @@ const messages = {
   'settings.mapDots': { uk: 'Крапки', en: 'Dots', pl: 'Kropki' },
   'settings.paletteCb': { uk: 'Для дальтоніків', en: 'Color-blind palette', pl: 'Paleta dla daltonistów' },
   'settings.compact': { uk: 'Компактно', en: 'Compact', pl: 'Kompaktowo' },
+  'settings.contrastHigh': { uk: 'Контраст', en: 'Contrast', pl: 'Kontrast' },
   'settings.updates': { uk: 'Оновлення', en: 'Updates', pl: 'Aktualizacje' },
   'settings.time': { uk: 'Час', en: 'Time', pl: 'Czas' },
   'settings.timeUtc': { uk: 'UTC', en: 'UTC', pl: 'UTC' },

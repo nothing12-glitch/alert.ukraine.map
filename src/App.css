@@ -667,6 +667,37 @@
 :root[data-palette='cb'] .legend-kind-radiation { background: #cc79a7; }
 :root[data-palette='cb'] .legend-kind-other { background: #56b4e9; }
 
+/* Контрастний режим: темніші межі та текст, щоб панель читалась на будь-якому екрані. */
+:root[data-contrast='high'] {
+  --canvas: #ffffff;
+  --ink: #0b1410;
+  --muted: #465249;
+  --line: #93a49a;
+  --teal: #14453a;
+  --map-clear: #b3c4ba;
+  --map-unknown: #b7c2ba;
+  --map-hatch: rgba(11, 20, 16, 0.7);
+}
+:root[data-contrast='high'] .card,
+:root[data-contrast='high'] .region-row,
+:root[data-contrast='high'] .day-panel,
+:root[data-contrast='high'] .activity-panel {
+  border-color: var(--line);
+}
+:root[data-contrast='high'] .region-row {
+  border-bottom-color: var(--line);
+}
+:root[data-theme='dark'][data-contrast='high'] {
+  --canvas: #060b09;
+  --ink: #f4fbf6;
+  --muted: #b7c8be;
+  --line: #56736a;
+  --teal: #8fe8c4;
+  --map-clear: #1c2e28;
+  --map-unknown: #274036;
+  --map-hatch: rgba(244, 251, 246, 0.65);
+}
+
 .region-shape.state-active,
 .region-shape.state-partial {
   fill: var(--region-color, var(--map-active));
