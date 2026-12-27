@@ -10,6 +10,7 @@ import {
   isQuietHour,
   normalizeLocation,
   raionBaseName,
+  replayView,
   worstThreat,
   type OfficialAlert,
   type ToastEvent,
@@ -184,6 +185,21 @@ describe('dangerScore', () => {
     expect(dangerTierClass(50)).toBe('d-mid')
     expect(dangerTierClass(10)).toBe('d-low')
     expect(dangerTierClass(0)).toBe('d-none')
+  })
+})
+
+describe('replayView', () => {
+  it('marks only bucket regions active with correct levels', () => {
+    const view = replayView({ minute: 10, active: ['crimea', 'cherkasy'], red: ['crimea'] })
+    expect(view.statuses.crimea).toBe('active')
+    expect(view.levels.crimea).toBe('red')
+    expect(view.levels.cherkasy).toBe('yellow')
+    expect(view.statuses.lviv).toBe('clear')
+  })
+
+  it('covers every map region', () => {
+    const view = replayView({ minute: 0, active: [], red: [] })
+    expect(Object.keys(view.statuses).length).toBeGreaterThanOrEqual(24)
   })
 })
 

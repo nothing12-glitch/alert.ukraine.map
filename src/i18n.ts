@@ -146,6 +146,10 @@ const messages = {
   },
   'legend.pulse': { uk: 'Щойно змінилось', en: 'Just changed', pl: 'Właśnie się zmieniło' },
   'spark.label': { uk: 'ГОДИНА', en: 'HOUR', pl: 'GODZINA' },
+  'replay.label': { uk: 'Повтор доби', en: 'Day replay', pl: 'Powtórka dnia' },
+  'replay.hint': { uk: 'Перегляньте, як тривоги рухались протягом доби; крок — 5 хвилин', en: 'Review how alerts moved through the day; step is 5 minutes', pl: 'Zobacz, jak alarmy przesuwały się w ciągu dnia; krok to 5 minut' },
+  'replay.live': { uk: 'наживо', en: 'live', pl: 'na żywo' },
+  'replay.now': { uk: 'До живих даних', en: 'Back to live', pl: 'Wróć do danych na żywo' },
   'spark.aria': {
     uk: 'Активні області за останню годину',
     en: 'Active regions over the last hour',

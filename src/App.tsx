@@ -427,6 +427,21 @@ function sameRegionSet(left: string[], right: string[]) {
 
 // Кошик доби оновлюється, лише коли картина справді змінилась: інакше добу поспіль
 // писали б однакові рядки, і журнал ріс би без жодної нової тривоги.
+// Кадр із минулого кошика: активні й червоні списки перетворюєм на статуси мапи.
+export function replayView(bucket: DayBucket): { statuses: Record<string, AlertState>; levels: Record<string, ThreatLevel> } {
+  const statuses: Record<string, AlertState> = {}
+  const levels: Record<string, ThreatLevel> = {}
+  for (const region of regions) {
+    if (bucket.active.includes(region.id)) {
+      statuses[region.id] = 'active'
+      levels[region.id] = bucket.red.includes(region.id) ? 'red' : 'yellow'
+    } else {
+      statuses[region.id] = 'clear'
+    }
+  }
+  return { statuses, levels }
+}
+
 function appendDayBucket(buckets: DayBucket[], bucket: DayBucket): DayBucket[] {
   const last = buckets[buckets.length - 1]
   if (last && bucket.minute < last.minute) return buckets
@@ -822,6 +837,7 @@ function App() {
   const [copied, setCopied] = useState(false)
   const [linkCopied, setLinkCopied] = useState(false)
   const [mapFullscreen, setMapFullscreen] = useState(false)
+  const [replayMinute, setReplayMinute] = useState<number | null>(null)
   const [imageState, setImageState] = useState<'idle' | 'busy' | 'error'>('idle')
   const [tickAt, setTickAt] = useState(() => Date.now())
   const [search, setSearch] = useState('')
@@ -1197,6 +1213,18 @@ function App() {
       .map((region) => region.id),
   )
   const visualStateOf = (regionId: string) => (clearedIds.has(regionId) ? 'cleared' : statuses[regionId] ?? 'unknown')
+  const replayBucket = replayMinute !== null ? dayHistory.find((bucket) => bucket.minute === replayMinute) ?? null : null
+  const replay = replayBucket ? replayView(replayBucket) : null
+  const replayLabels = useMemo(() => {
+    const out: Record<string, string> = {}
+    if (!replayBucket) return out
+    for (const region of regions) {
+      out[region.id] = !replayBucket.active.includes(region.id)
+        ? t('status.clear')
+        : `${translate(lang, replayBucket.red.includes(region.id) ? 'levelWord.red' : 'levelWord.yellow')} ${t('level.word')}`
+    }
+    return out
+  }, [replayBucket, lang, t])
   const regionLabels = Object.fromEntries(
     regions.map((region) => {
       const state = statuses[region.id] ?? 'unknown'
@@ -1804,18 +1832,48 @@ function App() {
             </ul>
           )}
 
+          {dayHistory.length >= 2 && (
+            <div className="replay-bar" title={t('replay.hint')}>
+              <History size={14} />
+              <span className="replay-label">{t('replay.label')}</span>
+              <input
+                type="range"
+                className="replay-slider"
+                min={dayHistory[0].minute}
+                max={dayHistory[dayHistory.length - 1].minute}
+                step={1}
+                value={replayMinute ?? dayHistory[dayHistory.length - 1].minute}
+                onChange={(event) => {
+                  const value = Number(event.target.value)
+                  setReplayMinute(value >= dayHistory[dayHistory.length - 1].minute ? null : value)
+                }}
+                aria-label={t('replay.label')}
+              />
+              <span className="replay-time">
+                {replayMinute === null
+                  ? t('replay.live')
+                  : formatClock(lang, new Date(replayMinute * dayBucketMs).toISOString())}
+              </span>
+              {replayMinute !== null && (
+                <button type="button" className="replay-now" onClick={() => setReplayMinute(null)}>
+                  {t('replay.now')}
+                </button>
+              )}
+            </div>
+          )}
+
           <div className={`map-holder${feedReady && !isFresh ? ' is-stale' : ''}`}>
             <UkraineMap
               regions={mapRegions}
-              statuses={statuses}
-              levels={regionLevels}
-              kinds={regionKinds}
-              labels={regionLabels}
-              raionOverlays={raionOverlays}
+              statuses={replay ? replay.statuses : statuses}
+              levels={replay ? replay.levels : regionLevels}
+              kinds={replay ? {} : regionKinds}
+              labels={replay ? replayLabels : regionLabels}
+              raionOverlays={replay ? {} : raionOverlays}
               focusedRaionName={focusedRaion?.name ?? null}
               selectedId={selectedId}
               focusRequest={focusRequest}
-              pulse={pulse}
+              pulse={replay ? { token: pulse.token, items: [] } : pulse}
               onSelect={setSelectedId}
               onFocusRegion={focusRegion}
               viewBox={ukraineMap.viewBox}
