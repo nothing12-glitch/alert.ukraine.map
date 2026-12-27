@@ -3,6 +3,7 @@ import type { CSSProperties, PointerEvent as ReactPointerEvent } from 'react'
 import { Minus, Plus, RotateCcw } from 'lucide-react'
 import { useI18n } from './i18n-context'
 import { cachedBand } from './outline-band'
+import { markerRadius, pathCentroid } from './map-utils'
 import type { RaionOverlay } from './App'
 import type { AlertState, Pulse, ThreatKind, ThreatLevel } from './map-types'
 
@@ -20,6 +21,8 @@ type Props = {
   selectedId: string | null
   focusRequest: { regionId: string; token: number } | null
   pulse: Pulse
+  dotMode: boolean
+  scores: Record<string, number>
   onSelect: (regionId: string | null) => void
   onFocusRegion: (regionId: string) => void
   viewBox: string
@@ -86,6 +89,8 @@ export default function UkraineMap({
   selectedId,
   focusRequest,
   pulse,
+  dotMode,
+  scores,
   onSelect,
   onFocusRegion,
   viewBox,
@@ -147,6 +152,20 @@ export default function UkraineMap({
       return band ? [{ ...item, band }] : []
     })
   }, [pulse, regions, viewport.width, base.width])
+
+  // Режим крапок: розмір кружальця — індекс небезпеки, колір — найгірший рівень.
+  const dots = useMemo(() => {
+    if (!dotMode) return []
+    const items: { id: string; x: number; y: number; r: number; level: ThreatLevel }[] = []
+    for (const region of regions) {
+      const r = markerRadius(scores[region.id] ?? 0)
+      if (r <= 0) continue
+      const center = pathCentroid(region.path)
+      if (!center) continue
+      items.push({ id: region.id, x: center.x, y: center.y, r, level: levels[region.id] ?? 'yellow' })
+    }
+    return items
+  }, [dotMode, regions, scores, levels])
 
   const applyViewport = useCallback((next: Viewport) => {
     viewportRef.current = next
@@ -413,6 +432,14 @@ export default function UkraineMap({
             </g>
           )
         })}
+
+        {dotMode && (
+          <g className="dot-layer" aria-hidden="true">
+            {dots.map((dot) => (
+              <circle key={dot.id} className={`alert-dot level-${dot.level}`} cx={dot.x} cy={dot.y} r={dot.r} />
+            ))}
+          </g>
+        )}
 
         {pulseRings.map((ring) => (
           <path

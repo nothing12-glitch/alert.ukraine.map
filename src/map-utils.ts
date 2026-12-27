@@ -1,0 +1,77 @@
+// Геометричні помічники мапи: і App, і UkraineMap імпортують їх сюди,
+// щоб уникнути циклічного імпорту значень між компонентами.
+
+// Центр обмежувальної рамки контуру: стійкіший за середнє арифметичне вершин
+// на витягнутих формах на кшталт Луганщини.
+export function pathCentroid(path: string): { x: number; y: number } | null {
+  const numberRe = /-?\d*\.?\d+(?:[eE][-+]?\d+)?/y
+  const commandRe = /[MmLlHhVvCcSsQqTtAaZz]/
+  const arity: Record<string, number> = { m: 2, l: 2, h: 1, v: 1, c: 6, s: 4, q: 4, t: 2, a: 7, z: 0 }
+  let x = 0
+  let y = 0
+  let startX = 0
+  let startY = 0
+  let minX = Infinity
+  let minY = Infinity
+  let maxX = -Infinity
+  let maxY = -Infinity
+  let seen = false
+  let cursor = 0
+  const readNumber = (): number | null => {
+    while (cursor < path.length && (path[cursor] === ' ' || path[cursor] === ',' || path[cursor] === '\t' || path[cursor] === '\n' || path[cursor] === '\r')) cursor += 1
+    numberRe.lastIndex = cursor
+    const match = numberRe.exec(path)
+    if (!match) return null
+    cursor = numberRe.lastIndex
+    return Number(match[0])
+  }
+  while (cursor < path.length) {
+    const head = path[cursor]
+    if (!commandRe.test(head)) {
+      cursor += 1
+      continue
+    }
+    const command = head
+    const rel = command === command.toLowerCase()
+    const step = arity[command.toLowerCase()] ?? 2
+    cursor += 1
+    if (command.toLowerCase() === 'z') {
+      x = startX
+      y = startY
+      continue
+    }
+    let first = true
+    for (;;) {
+      const nums: number[] = []
+      for (let k = 0; k < step; k += 1) {
+        const value = readNumber()
+        if (value === null) break
+        nums.push(value)
+      }
+      if (nums.length < step) break
+      if (command === 'H' || command === 'h') x = rel ? x + nums[0] : nums[0]
+      else if (command === 'V' || command === 'v') y = rel ? y + nums[0] : nums[0]
+      else {
+        const nx = nums[nums.length - 2]
+        const ny = nums[nums.length - 1]
+        x = rel ? x + nx : nx
+        y = rel ? y + ny : ny
+      }
+      if (first && (command === 'M' || command === 'm')) {
+        startX = x
+        startY = y
+      }
+      seen = true
+      if (x < minX) minX = x
+      if (x > maxX) maxX = x
+      if (y < minY) minY = y
+      if (y > maxY) maxY = y
+      first = false
+    }
+  }
+  return seen ? { x: (minX + maxX) / 2, y: (minY + maxY) / 2 } : null
+}
+
+export function markerRadius(score: number) {
+  return score > 0 ? 3 + (Math.min(100, score) / 100) * 9 : 0
+}

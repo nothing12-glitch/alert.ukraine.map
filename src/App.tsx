@@ -5,6 +5,7 @@ import {
   Bell,
   Check,
   CircleCheck,
+  CircleDot,
   Clock3,
   Contrast,
   Copy,
@@ -322,6 +323,8 @@ export function dangerTierClass(score: number): string {
 }
 
 // Тільки для друкованого зводу: нульові та «тихі» області до списку не беруться.
+export { markerRadius, pathCentroid } from './map-utils'
+
 export function topDangerEntries(dangerById: Record<string, number>, limit = 10) {
   return Object.entries(dangerById)
     .filter(([, score]) => score > 0)
@@ -891,6 +894,7 @@ function App() {
   const [copied, setCopied] = useState(false)
   const [linkCopied, setLinkCopied] = useState(false)
   const [mapFullscreen, setMapFullscreen] = useState(false)
+  const [mapMode, setMapMode] = useState<'fill' | 'dots'>(() => (readStored<string>('alert-map-map-mode', 'fill') === 'dots' ? 'dots' : 'fill'))
   const [replayMinute, setReplayMinute] = useState<number | null>(null)
   const [historyExpanded, setHistoryExpanded] = useState(false)
   const [shortcutsOpen, setShortcutsOpen] = useState(false)
@@ -1154,6 +1158,7 @@ function App() {
   useEffect(() => writeStored('alert-map-region-hourly', regionHistory), [regionHistory])
   useEffect(() => writeStored(dayHistoryKey, dayHistory), [dayHistory])
   useEffect(() => writeStored('alert-map-week-totals', weekTotals), [weekTotals])
+  useEffect(() => writeStored('alert-map-map-mode', mapMode), [mapMode])
   useEffect(() => {
     if (!dayHistory.length) return
     const day = utcDayOf(new Date(dayHistory[dayHistory.length - 1].minute * dayBucketMs))
@@ -1959,6 +1964,15 @@ function App() {
               <MapPinned size={16} /><span>{t('regions.count', { count: regions.length, regions: regionWord(lang, regions.length) })}</span>
               <button
                 type="button"
+                className={`dot-mode-toggle${mapMode === 'dots' ? ' filter-active' : ''}`}
+                onClick={() => setMapMode((current) => (current === 'dots' ? 'fill' : 'dots'))}
+                aria-pressed={mapMode === 'dots'}
+                title={t('map.dotsHint')}
+              >
+                <CircleDot size={15} />
+              </button>
+              <button
+                type="button"
                 className={`expand-map${mapFullscreen ? ' filter-active' : ''}`}
                 onClick={() => setMapFullscreen((current) => !current)}
                 aria-pressed={mapFullscreen}
@@ -2044,15 +2058,17 @@ function App() {
           <div className={`map-holder${feedReady && !isFresh ? ' is-stale' : ''}`}>
             <UkraineMap
               regions={mapRegions}
-              statuses={replay ? replay.statuses : statuses}
+              statuses={replay ? replay.statuses : mapMode === 'dots' ? {} : statuses}
               levels={replay ? replay.levels : regionLevels}
-              kinds={replay ? {} : regionKinds}
+              kinds={replay || mapMode === 'dots' ? {} : regionKinds}
               labels={replay ? replayLabels : regionLabels}
-              raionOverlays={replay ? {} : raionOverlays}
+              raionOverlays={replay || mapMode === 'dots' ? {} : raionOverlays}
               focusedRaionName={focusedRaion?.name ?? null}
               selectedId={selectedId}
               focusRequest={focusRequest}
-              pulse={replay ? { token: pulse.token, items: [] } : pulse}
+              pulse={replay || mapMode === 'dots' ? { token: pulse.token, items: [] } : pulse}
+              dotMode={mapMode === 'dots' && !replay}
+              scores={dangerById}
               onSelect={setSelectedId}
               onFocusRegion={focusRegion}
               viewBox={ukraineMap.viewBox}

@@ -2914,3 +2914,46 @@
 .workspace:focus:not(:focus-visible) {
   outline: none;
 }
+
+/* Режим крапок: кружальця небезпеки замість заливки областей. */
+.dot-mode-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 4px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  color: var(--muted);
+  background: transparent;
+  cursor: pointer;
+}
+
+.dot-mode-toggle:hover {
+  color: var(--ink);
+  border-color: var(--teal);
+}
+
+.dot-mode-toggle.filter-active {
+  color: var(--teal);
+  border-color: var(--teal);
+  background: #e3efe9;
+}
+
+:root[data-theme='dark'] .dot-mode-toggle.filter-active {
+  background: #1f3a31;
+}
+
+.alert-dot {
+  stroke: #fbfdfb;
+  stroke-width: 1.4;
+  fill: var(--map-yellow);
+  pointer-events: none;
+}
+
+.alert-dot.level-red {
+  fill: var(--map-active);
+}
+
+:root[data-theme='dark'] .alert-dot {
+  stroke: #0e1714;
+}

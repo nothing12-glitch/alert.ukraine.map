@@ -20,6 +20,7 @@ import {
   type OfficialAlert,
   type ToastEvent,
 } from '../src/App'
+import { markerRadius, pathCentroid } from '../src/map-utils'
 
 function makeAlert(overrides: Partial<OfficialAlert> = {}): OfficialAlert {
   return {
@@ -205,6 +206,36 @@ describe('replayView', () => {
   it('covers every map region', () => {
     const view = replayView({ minute: 0, active: [], red: [] })
     expect(Object.keys(view.statuses).length).toBeGreaterThanOrEqual(24)
+  })
+})
+
+describe('pathCentroid', () => {
+  it('finds the middle of an absolute polygon', () => {
+    expect(pathCentroid('M0 0L10 0 10 10 0 10Z')).toEqual({ x: 5, y: 5 })
+  })
+
+  it('follows relative segments', () => {
+    expect(pathCentroid('M10 10l5 0 0 5')).toEqual({ x: 12.5, y: 12.5 })
+  })
+
+  it('handles horizontal and vertical shorthand', () => {
+    expect(pathCentroid('M0 0H10V10z')).toEqual({ x: 5, y: 5 })
+  })
+
+  it('returns null for an unusable path', () => {
+    expect(pathCentroid('')).toBeNull()
+  })
+})
+
+describe('markerRadius', () => {
+  it('is zero without danger', () => {
+    expect(markerRadius(0)).toBe(0)
+  })
+
+  it('grows with the score and caps at 100', () => {
+    expect(markerRadius(50)).toBe(7.5)
+    expect(markerRadius(100)).toBe(12)
+    expect(markerRadius(500)).toBe(12)
   })
 })
 
