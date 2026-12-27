@@ -11,6 +11,7 @@ import {
   Expand,
   History,
   ImageDown,
+  Keyboard,
   Layers,
   Link2,
   MapPinned,
@@ -25,6 +26,7 @@ import {
   Sun,
   Wifi,
   WifiOff,
+  X,
   Zap,
 } from 'lucide-react'
 import ukraineMap from '@svg-maps/ukraine'
@@ -874,6 +876,7 @@ function App() {
   const [mapFullscreen, setMapFullscreen] = useState(false)
   const [replayMinute, setReplayMinute] = useState<number | null>(null)
   const [historyExpanded, setHistoryExpanded] = useState(false)
+  const [shortcutsOpen, setShortcutsOpen] = useState(false)
   const [imageState, setImageState] = useState<'idle' | 'busy' | 'error'>('idle')
   const [tickAt, setTickAt] = useState(() => Date.now())
   const [search, setSearch] = useState('')
@@ -1515,6 +1518,11 @@ function App() {
       const target = event.target as HTMLElement | null
       const isTyping = Boolean(target && (/^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName) || target.isContentEditable))
       if (event.key === 'Escape') {
+        // Модалка перекриває все: перший Escape закриває саме її.
+        if (shortcutsOpen) {
+          setShortcutsOpen(false)
+          return
+        }
         // Toast поверх усього: перший Escape знімає його, а не вибір області.
         if (toast) {
           setToast(null)
@@ -1542,6 +1550,10 @@ function App() {
         setMapFullscreen((current) => !current)
         return
       }
+      if (event.key === '?' && !event.ctrlKey && !event.metaKey && !event.altKey) {
+        setShortcutsOpen((current) => !current)
+        return
+      }
       // Стрілки переводять фокус по списку регіонів; Enter і так активує рядок-кнопку.
       if (event.key === 'ArrowDown' || event.key === 'ArrowUp' || event.key === 'Home' || event.key === 'End') {
         const rows = Array.from(regionListRef.current?.querySelectorAll<HTMLButtonElement>('.region-row') ?? [])
@@ -1561,7 +1573,7 @@ function App() {
     }
     window.addEventListener('keydown', handleKey)
     return () => window.removeEventListener('keydown', handleKey)
-  }, [toast, mapFullscreen])
+  }, [toast, mapFullscreen, shortcutsOpen])
 
   const toggleNotifications = async () => {
     if (notificationsEnabled) {
@@ -1698,6 +1710,33 @@ function App() {
           <span>{isOffline ? t('pwa.offline') : !isFresh ? t('conn.stale') : connection === 'live' ? t('conn.polling') : connection === 'error' ? t('conn.offline') : t('conn.connecting')}</span>
         </div>
       </header>
+
+      {shortcutsOpen && (
+        <div className="modal-backdrop" onClick={() => setShortcutsOpen(false)}>
+          <div
+            className="shortcuts-card"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="shortcuts-title"
+            onClick={(event) => event.stopPropagation()}
+          >
+            <div className="shortcuts-head">
+              <Keyboard size={15} />
+              <strong id="shortcuts-title">{t('shortcuts.title')}</strong>
+              <button type="button" className="toast-dismiss" onClick={() => setShortcutsOpen(false)} aria-label={t('shortcuts.close')}>
+                <X size={14} />
+              </button>
+            </div>
+            <dl className="shortcuts-list">
+              <div><dt><kbd>?</kbd></dt><dd>{t('shortcuts.help')}</dd></div>
+              <div><dt><kbd>/</kbd></dt><dd>{t('shortcuts.search')}</dd></div>
+              <div><dt><kbd>F</kbd></dt><dd>{t('shortcuts.fullscreen')}</dd></div>
+              <div><dt><kbd>Esc</kbd></dt><dd>{t('shortcuts.escape')}</dd></div>
+              <div><dt><kbd>↑</kbd><kbd>↓</kbd><kbd>Home</kbd><kbd>End</kbd></dt><dd>{t('shortcuts.rows')}</dd></div>
+            </dl>
+          </div>
+        </div>
+      )}
 
       {toast && (
         <div className="alert-toast" role="status" aria-live="polite">
@@ -2209,6 +2248,16 @@ function App() {
               title={t('panel.quietHint')}
             >
               <Moon size={15} /> <span>{t('panel.quiet')}</span>
+            </button>
+            <button
+              type="button"
+              className={shortcutsOpen ? 'filter-active' : ''}
+              aria-pressed={shortcutsOpen}
+              aria-keyshortcuts="?"
+              onClick={() => setShortcutsOpen((current) => !current)}
+              title={t('shortcuts.hint')}
+            >
+              <Keyboard size={15} /> <span>{t('shortcuts.button')}</span>
             </button>
           </div>
 

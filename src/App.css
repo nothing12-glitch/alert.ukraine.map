@@ -1719,6 +1719,83 @@
   background: #1f3a31;
 }
 
+/* Довідка клавіш: оверлейна модалка з таблицею скорочень. */
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background: rgba(14, 23, 20, 0.45);
+}
+
+.shortcuts-card {
+  width: min(420px, 100%);
+  padding: 14px 16px 16px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: #fbfdfb;
+  box-shadow: 0 18px 44px rgba(14, 23, 20, 0.25);
+}
+
+:root[data-theme='dark'] .shortcuts-card {
+  background: #14211c;
+}
+
+.shortcuts-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 10px;
+  color: var(--ink);
+}
+
+.shortcuts-head strong {
+  flex: 1;
+  font-size: 13px;
+}
+
+.shortcuts-list {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+}
+
+.shortcuts-list > div {
+  display: flex;
+  gap: 10px;
+  align-items: baseline;
+}
+
+.shortcuts-list dt {
+  display: flex;
+  gap: 3px;
+  flex: 0 0 118px;
+}
+
+.shortcuts-list dd {
+  margin: 0;
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.shortcuts-list kbd {
+  padding: 1px 6px;
+  border: 1px solid var(--line);
+  border-bottom-width: 2px;
+  border-radius: 4px;
+  background: #fff;
+  font-family: var(--mono);
+  font-size: 10px;
+  color: var(--ink);
+}
+
+:root[data-theme='dark'] .shortcuts-list kbd {
+  background: #1b2b25;
+}
+
 .source-link {
   color: var(--teal);
   font-size: 11px;
