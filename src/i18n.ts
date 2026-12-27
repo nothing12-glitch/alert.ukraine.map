@@ -453,6 +453,7 @@ const messages = {
     pl: 'i jeszcze {count} w tym obwodzie',
   },
   'selected.addFav': { uk: 'Додати до обраного', en: 'Add to favorites', pl: 'Dodaj do ulubionych' },
+  'fav.note': { uk: 'Нотатка про область', en: 'Note about the oblast', pl: 'Notatka o obwodzie' },
   'selected.removeFav': { uk: 'Вилучити з обраного', en: 'Remove from favorites', pl: 'Usuń z ulubionych' },
   'selected.clear': { uk: 'Зняти вибір області', en: 'Clear region selection', pl: 'Wyczyść wybór obwodu' },
   'selected.raions': {

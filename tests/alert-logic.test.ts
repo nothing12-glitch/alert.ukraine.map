@@ -29,6 +29,7 @@ import {
   orderRaionTiles,
   raionBaseName,
   replayView,
+  setFavNote,
   sparkPoints,
   sparkSeries,
   toneFrequencies,
@@ -698,5 +699,28 @@ describe('typeaheadIndex', () => {
     expect(typeaheadIndex(titles, 'л', 0)).toBe(1)
     expect(typeaheadIndex(titles, 'л', 1)).toBe(0)
     expect(typeaheadIndex([], 'л', 0)).toBe(-1)
+  })
+})
+
+describe('setFavNote', () => {
+  it('stores a collapsed trimmed note', () => {
+    const notes = setFavNote({}, 'lviv', '  тримати \n в обраному  ')
+    expect(notes).toEqual({ lviv: 'тримати в обраному' })
+  })
+
+  it('caps the note at 80 characters', () => {
+    const notes = setFavNote({}, 'kyiv', 'я'.repeat(120))
+    expect(notes.kyiv.length).toBe(80)
+  })
+
+  it('deletes the note when the text becomes empty', () => {
+    const withNote = setFavNote({}, 'odesa', 'порт')
+    expect(setFavNote(withNote, 'odesa', '   ')).toEqual({})
+  })
+
+  it('keeps the same reference when nothing changes', () => {
+    const notes = { kharkiv: 'схід' }
+    expect(setFavNote(notes, 'kharkiv', 'схід')).toBe(notes)
+    expect(setFavNote(notes, 'sumy', '')).toBe(notes)
   })
 })

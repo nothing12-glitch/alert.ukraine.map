@@ -525,6 +525,19 @@ export function typeaheadIndex(titles: string[], buffer: string, lastIndex: numb
   return -1
 }
 
+// Особлива нотатка до улюбленої області: одна строчка, стиснута до 80 знаків.
+export function setFavNote(notes: Record<string, string>, id: string, raw: string): Record<string, string> {
+  const text = raw.replace(/\s+/g, ' ').trim().slice(0, 80)
+  if (!text) {
+    if (!(id in notes)) return notes
+    const rest = { ...notes }
+    delete rest[id]
+    return rest
+  }
+  if (notes[id] === text) return notes
+  return { ...notes, [id]: text }
+}
+
 // Кошик доби оновлюється, лише коли картина справді змінилась: інакше добу поспіль
 // писали б однакові рядки, і журнал ріс би без жодної нової тривоги.
 // Кадр із минулого кошика: активні й червоні списки перетворюєм на статуси мапи.
@@ -1148,6 +1161,7 @@ function App() {
     readStored<UpdateMode>('alert-map-update-mode-v2', 'poll') === 'live' ? 'live' : 'poll'
   ))
   const [favorites, setFavorites] = useState<string[]>(() => readStored('alert-map-favorites', []))
+  const [favNotes, setFavNotes] = useState<Record<string, string>>(() => readStored<Record<string, string>>('alert-map-fav-notes', {}))
   const [activityHistory, setActivityHistory] = useState<ActivityEvent[]>(() => readStored('alert-map-history', []))
   const [notificationsEnabled, setNotificationsEnabled] = useState(
     () => readStored('alert-map-notifications', false) && 'Notification' in window && Notification.permission === 'granted',
@@ -1394,6 +1408,7 @@ function App() {
   }, [refresh, updateMode])
 
   useEffect(() => writeStored('alert-map-favorites', favorites), [favorites])
+  useEffect(() => writeStored('alert-map-fav-notes', favNotes), [favNotes])
   useEffect(() => writeStored('alert-map-history', activityHistory), [activityHistory])
   useEffect(() => writeStored('alert-map-notifications', notificationsEnabled), [notificationsEnabled])
   useEffect(() => writeStored('alert-map-notify-favorites-only', notifyFavoritesOnly), [notifyFavoritesOnly])
@@ -1781,6 +1796,14 @@ function App() {
     setFavorites((current) => current.includes(regionId)
       ? current.filter((id) => id !== regionId)
       : [...current, regionId])
+    if (favorites.includes(regionId)) setFavNotes((current) => setFavNote(current, regionId, ''))
+  }
+
+  const setNote = (regionId: string, raw: string) => {
+    setFavNotes((current) => {
+      const next = setFavNote(current, regionId, raw)
+      return next === current ? current : next
+    })
   }
 
   const focusRegion = (regionId: string) => {
@@ -2758,6 +2781,16 @@ function App() {
                 >
                   <Star size={16} fill={favorites.includes(selectedRegion.id) ? 'currentColor' : 'none'} />
                 </button>
+                {favorites.includes(selectedRegion.id) && (
+                  <input
+                    className="fav-note-input"
+                    value={favNotes[selectedRegion.id] ?? ''}
+                    onChange={(event) => setNote(selectedRegion.id, event.target.value)}
+                    placeholder={t('fav.note')}
+                    aria-label={t('fav.note')}
+                    maxLength={80}
+                  />
+                )}
                 <button
                   type="button"
                   className={`selected-action${compareIds.includes(selectedRegion.id) ? ' is-copied' : ''}`}
@@ -2956,6 +2989,7 @@ function App() {
                 <button
                   key={region.id}
                   className={`region-row${selectedId === region.id ? ' row-selected' : ''}`}
+                  title={favNotes[region.id] || undefined}
                   type="button"
                   onClick={() => setSelectedId(region.id)}
                 >
