@@ -422,6 +422,16 @@ const messages = {
     en: 'Hourly alert strip for region {region} today',
     pl: 'Godzinowy pasek alarmów regionu {region} za dziś',
   },
+  'selected.drill': {
+    uk: 'Тривоги по районах ({n})',
+    en: 'Alerts by raion ({n})',
+    pl: 'Alarmy w rejonach ({n})',
+  },
+  'selected.drillHint': {
+    uk: 'Натисніть район, щоб підсвітити його на мапі',
+    en: 'Click a raion to highlight it on the map',
+    pl: 'Kliknij rejon, aby podświetlić go na mapie',
+  },
   'selected.sparkHint': {
     uk: 'Стовпчики показують активні тривоги щохвилини за останню годину; жовтий — жовтий рівень небезпеки',
     en: 'Bars show active alerts per minute over the last hour; yellow marks the yellow threat level',

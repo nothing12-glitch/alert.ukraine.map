@@ -3000,3 +3000,84 @@
 :root[data-theme='dark'] .hour-cell {
   background: #223329;
 }
+
+.raion-detail {
+  display: grid;
+  gap: 6px;
+  border-top: 1px dashed var(--line);
+  padding-top: 8px;
+  margin-top: 2px;
+}
+
+.raion-detail ul {
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(124px, 1fr));
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+}
+
+.raion-chip {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  width: 100%;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--canvas);
+  color: var(--ink);
+  font: inherit;
+  font-size: 10px;
+  padding: 3px 5px;
+  cursor: pointer;
+}
+
+.raion-chip:hover {
+  border-color: var(--teal);
+}
+
+.raion-chip span {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  text-align: left;
+}
+
+.raion-chip small {
+  color: var(--muted);
+  font-family: var(--mono);
+  font-size: 8px;
+  letter-spacing: 0.02em;
+}
+
+.raion-chip i {
+  width: 7px;
+  height: 7px;
+  flex: none;
+  border-radius: 50%;
+  background: var(--muted);
+}
+
+.raion-chip i.level-yellow {
+  background: var(--map-yellow);
+}
+
+.raion-chip i.level-red {
+  background: var(--map-active);
+}
+
+.raion-chip.filter-active {
+  border-color: var(--teal);
+  background: var(--map-clear);
+}
+
+:root[data-theme='dark'] .raion-chip {
+  background: #101a15;
+}
+
+:root[data-theme='dark'] .raion-chip.filter-active {
+  background: #16261e;
+}

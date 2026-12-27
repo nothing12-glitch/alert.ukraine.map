@@ -13,6 +13,7 @@ import {
   isQuietHour,
   normalizeLocation,
   nextPalette,
+  orderRaionTiles,
   raionBaseName,
   replayView,
   topDangerEntries,
@@ -291,6 +292,26 @@ describe('dayTotals', () => {
 
   it('is zero for an empty day', () => {
     expect(dayTotals([])).toEqual({ active: 0, red: 0 })
+  })
+})
+
+describe('orderRaionTiles', () => {
+  const tile = (name: string, level: 'red' | 'yellow' | null) => ({ name, d: 'M0 0', level, kind: null })
+
+  it('puts red tiles first, then yellow', () => {
+    const ordered = orderRaionTiles([tile('Буча', 'yellow'), tile('Ірпінь', 'red'), tile('Ворзель', null)])
+    expect(ordered.map((t) => t.name)).toEqual(['Ірпінь', 'Буча'])
+  })
+
+  it('drops calm tiles without a threat level', () => {
+    const ordered = orderRaionTiles([tile('Лубни', null), tile('Гадяч', 'yellow')])
+    expect(ordered).toHaveLength(1)
+    expect(ordered[0].name).toBe('Гадяч')
+  })
+
+  it('sorts equal levels alphabetically', () => {
+    const ordered = orderRaionTiles([tile('Чорнобай', 'yellow'), tile('Лубни', 'yellow')])
+    expect(ordered.map((t) => t.name)).toEqual(['Лубни', 'Чорнобай'])
   })
 })
 

@@ -475,6 +475,14 @@ export function hourCellsFromDay(buckets: DayBucket[], regionId: string): (Threa
   return cells
 }
 
+// Райони вибраної області: червоні попереду, потім жовті, далі за назвою.
+export function orderRaionTiles(tiles: RaionTile[]) {
+  const rank = (level: ThreatLevel | null) => (level === 'red' ? 0 : level === 'yellow' ? 1 : 2)
+  return tiles
+    .filter((tile) => tile.level)
+    .sort((a, b) => rank(a.level) - rank(b.level) || a.name.localeCompare(b.name, 'uk'))
+}
+
 // Сума кошиків активних областей; множник 5 — це хвилини на один кошик.
 export function dayTotals(buckets: DayBucket[]) {
   let active = 0
@@ -2185,6 +2193,26 @@ function App() {
                         />
                       ))}
                     </div>
+                  </div>
+                )}
+                {(raionOverlays[selectedRegion.id]?.tiles.length ?? 0) > 0 && (
+                  <div className="raion-detail">
+                    <span className="raion-heading" title={t('selected.drillHint')}>{t('selected.drill', { n: raionOverlays[selectedRegion.id].tiles.filter((tile) => tile.level).length })}</span>
+                    <ul>
+                      {orderRaionTiles(raionOverlays[selectedRegion.id].tiles).map((tile) => (
+                        <li key={tile.name}>
+                          <button
+                            type="button"
+                            className={focusedRaion?.regionId === selectedRegion.id && focusedRaion.name === tile.name ? 'raion-chip filter-active' : 'raion-chip'}
+                            onClick={() => setFocusedRaion({ regionId: selectedRegion.id, name: tile.name })}
+                          >
+                            <i className={`row-marker level-${tile.level}`} />
+                            <span>{tile.name}</span>
+                            <small>{t(kindKeys[tile.kind ?? 'air'])}</small>
+                          </button>
+                        </li>
+                      ))}
+                    </ul>
                   </div>
                 )}
               </div>
