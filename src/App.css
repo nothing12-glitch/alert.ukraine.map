@@ -2782,3 +2782,49 @@
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.01ms !important; scroll-behavior: auto !important; transition-duration: 0.01ms !important; }
 }
+/* Друкований режим: лише зміст, без інтерактивної обвʼязки. */
+.print-only {
+  display: none;
+}
+
+@media print {
+  body {
+    background: #fff;
+  }
+
+  .lang-switch,
+  .theme-toggle,
+  .install-button,
+  .region-actions,
+  .type-filter,
+  .region-filters,
+  .fav-strip,
+  .map-controls,
+  .map-tip,
+  .replay-bar,
+  .alert-toast,
+  .modal-backdrop,
+  .expand-map {
+    display: none !important;
+  }
+
+  .print-only {
+    display: block;
+    margin: 14px 0;
+    font-size: 11px;
+    color: #17231e;
+  }
+
+  .print-list {
+    margin: 6px 0 0 18px;
+    padding: 0;
+  }
+
+  .workspace {
+    display: block;
+  }
+
+  .map-stage {
+    height: auto;
+  }
+}

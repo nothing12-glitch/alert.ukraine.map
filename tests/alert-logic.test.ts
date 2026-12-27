@@ -12,6 +12,7 @@ import {
   normalizeLocation,
   raionBaseName,
   replayView,
+  topDangerEntries,
   upsertWeekTotal,
   worstThreat,
   type ActivityEvent,
@@ -203,6 +204,24 @@ describe('replayView', () => {
   it('covers every map region', () => {
     const view = replayView({ minute: 0, active: [], red: [] })
     expect(Object.keys(view.statuses).length).toBeGreaterThanOrEqual(24)
+  })
+})
+
+describe('topDangerEntries', () => {
+  it('drops calm regions and orders the rest by score', () => {
+    const entries = topDangerEntries({ lviv: 0, kharkiv: 82, cherkasy: 44 })
+    expect(entries).toEqual([
+      ['kharkiv', 82],
+      ['cherkasy', 44],
+    ])
+  })
+
+  it('breaks ties by region id and respects the limit', () => {
+    const entries = topDangerEntries({ odessa: 30, cherkasy: 30, kyiv: 30 }, 2)
+    expect(entries).toEqual([
+      ['cherkasy', 30],
+      ['kyiv', 30],
+    ])
   })
 })
 

@@ -18,6 +18,7 @@ import {
   Maximize2,
   Monitor,
   Moon,
+  Printer,
   RadioTower,
   RefreshCw,
   Search,
@@ -311,6 +312,14 @@ export function dangerScore(level: ThreatLevel | null, kind: ThreatKind | null, 
 
 export function dangerTierClass(score: number): string {
   return score >= 70 ? 'd-high' : score >= 40 ? 'd-mid' : score > 0 ? 'd-low' : 'd-none'
+}
+
+// Тільки для друкованого зводу: нульові та «тихі» області до списку не беруться.
+export function topDangerEntries(dangerById: Record<string, number>, limit = 10) {
+  return Object.entries(dangerById)
+    .filter(([, score]) => score > 0)
+    .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
+    .slice(0, limit)
 }
 
 const CLEARED_NOTICE_MS = 5 * 60_000
@@ -1344,6 +1353,7 @@ function App() {
     }
     return { dangerById: scores, ageById: ages }
   }, [alerts, summaries, tickAt])
+  const printTop = topDangerEntries(dangerById)
   // Розбивка береться з повного потоку, щоб кнопки фільтра не «з’їдали» решту типів.
   const typeBreakdown = useMemo(() => {
     const counts = new Map<string, { n: number; kind: ThreatKind; isAir: boolean }>()
@@ -1511,6 +1521,14 @@ function App() {
     } catch {
       // Без Clipboard API користувач скопіює адресу з рядка браузера.
     }
+  }
+
+  const printReport = () => {
+    // Друк розгортає всі секції, щоб друкована версія включала журнал і архів.
+    const closed = Array.from(document.querySelectorAll<HTMLDetailsElement>('details:not([open])'))
+    closed.forEach((panel) => panel.setAttribute('open', ''))
+    window.print()
+    closed.forEach((panel) => panel.removeAttribute('open'))
   }
 
   useEffect(() => {
@@ -2259,6 +2277,13 @@ function App() {
             >
               <Keyboard size={15} /> <span>{t('shortcuts.button')}</span>
             </button>
+            <button
+              type="button"
+              onClick={printReport}
+              title={t('panel.printHint')}
+            >
+              <Printer size={15} /> <span>{t('panel.print')}</span>
+            </button>
           </div>
 
           {notifyFavoritesOnly && favorites.length === 0 && (
@@ -2393,6 +2418,27 @@ function App() {
           ))}
         </div>
       </details>
+
+      <div className="print-only" aria-hidden="true">
+        <h2>{t('print.title')}</h2>
+        <p>{t('print.generated', { time: formatClock(lang, new Date(tickAt).toISOString()) })}</p>
+        <p>{t('print.stats', { active: activeCount, red: redCount, yellow: yellowCount, partial: partialRegionCount })}</p>
+        {printTop.length ? (
+          <ol className="print-list">
+            {printTop.map(([regionId, score]) => {
+              const title = regions.find((region) => region.id === regionId)?.title ?? regionId
+              const age = ageById[regionId] ?? 0
+              return (
+                <li key={regionId}>
+                  {title} — {t('print.score', { score })} · {t('selected.ongoing', { duration: formatMinutes(lang, age) })}
+                </li>
+              )
+            })}
+          </ol>
+        ) : (
+          <p>{t('print.none')}</p>
+        )}
+      </div>
 
       <footer className="app-footer">
         <p>{t('footer.disclaimer')}</p>

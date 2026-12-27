@@ -162,6 +162,17 @@ const messages = {
   'shortcuts.fullscreen': { uk: 'розгортує мапу на весь екран', en: 'toggles fullscreen map', pl: 'przełącza mapę pełnoekranową' },
   'shortcuts.escape': { uk: 'закриває довідку, тост, повноекранну мапу або вибір', en: 'closes help, toast, fullscreen map or selection', pl: 'zamyka pomoc, toast, pełny ekran lub wybór' },
   'shortcuts.rows': { uk: 'переміщують фокус по списку регіонів', en: 'move focus through the region list', pl: 'przenoszą fokus po liście regionów' },
+  'panel.print': { uk: 'Друк', en: 'Print', pl: 'Drukuj' },
+  'panel.printHint': { uk: 'Розгорнути всі секції та надрукувати звіт', en: 'Expand all sections and print the report', pl: 'Rozwiń sekcje i wydrukuj raport' },
+  'print.title': { uk: 'Звіт про тривоги в Україні', en: 'Ukraine alert report', pl: 'Raport alarmów w Ukrainie' },
+  'print.generated': { uk: 'Станом на {time} UTC', en: 'As of {time} UTC', pl: 'Stan na {time} UTC' },
+  'print.stats': {
+    uk: 'Областей із тривогою: {active} (червоних {red}, жовтих {yellow}); часткових зон: {partial}',
+    en: 'Regions with alerts: {active} (red {red}, yellow {yellow}); partial zones: {partial}',
+    pl: 'Regiony z alarmami: {active} (czerwone {red}, żółte {yellow}); strefy częściowe: {partial}',
+  },
+  'print.score': { uk: 'індекс небезпеки {score}', en: 'danger index {score}', pl: 'wskaźnik zagrożenia {score}' },
+  'print.none': { uk: 'Наразі жодна область не позначена як небезпечна.', en: 'No region is currently marked as dangerous.', pl: 'Żaden region nie jest obecnie oznaczony jako niebezpieczny.' },
   'spark.aria': {
     uk: 'Активні області за останню годину',
     en: 'Active regions over the last hour',
