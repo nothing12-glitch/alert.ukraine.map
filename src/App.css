@@ -84,7 +84,8 @@
 }
 
 .theme-toggle,
-.palette-toggle {
+.palette-toggle,
+.settings-toggle {
   display: grid;
   width: 34px;
   height: 34px;
@@ -98,13 +99,15 @@
 }
 
 .theme-toggle:hover,
-.palette-toggle:hover {
+.palette-toggle:hover,
+.settings-toggle:hover {
   border-color: #9eb4a8;
   background: #dde8e1;
 }
 
 .theme-toggle:focus-visible,
-.palette-toggle:focus-visible {
+.palette-toggle:focus-visible,
+.settings-toggle:focus-visible {
   outline: 2px solid var(--teal);
   outline-offset: 1px;
 }
@@ -127,12 +130,61 @@
   border-radius: 50%;
 }
 
-.palette-toggle.filter-active {
+.palette-toggle.filter-active,
+.settings-toggle.filter-active {
   border-color: var(--teal);
   background: #dbeae2;
 }
 
-:root[data-theme='dark'] .palette-toggle.filter-active {
+:root[data-theme='dark'] .palette-toggle.filter-active,
+:root[data-theme='dark'] .settings-toggle.filter-active {
+  background: #1f3a31;
+}
+
+.settings-card {
+  display: grid;
+  gap: 10px;
+}
+
+.settings-group {
+  display: grid;
+  gap: 5px;
+}
+
+.settings-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.settings-row button {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: var(--canvas);
+  color: var(--ink);
+  font: inherit;
+  font-size: 10px;
+  padding: 4px 8px;
+  cursor: pointer;
+}
+
+.settings-row button:hover {
+  border-color: var(--teal);
+}
+
+.settings-row button.filter-active {
+  border-color: var(--teal);
+  background: #dbeae2;
+}
+
+:root[data-theme='dark'] .settings-row button {
+  background: #101a15;
+}
+
+:root[data-theme='dark'] .settings-row button.filter-active {
   background: #1f3a31;
 }
 
@@ -1994,7 +2046,8 @@
 }
 
 :root[data-theme='dark'] .lang-switch,
-:root[data-theme='dark'] .theme-toggle {
+:root[data-theme='dark'] .theme-toggle,
+:root[data-theme='dark'] .settings-toggle {
   border-color: var(--line);
   background: #17251f;
 }
@@ -2012,7 +2065,8 @@
   color: var(--teal);
 }
 
-:root[data-theme='dark'] .theme-toggle:hover {
+:root[data-theme='dark'] .theme-toggle:hover,
+:root[data-theme='dark'] .settings-toggle:hover {
   border-color: #47665a;
   background: #1e3029;
 }

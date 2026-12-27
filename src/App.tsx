@@ -24,6 +24,7 @@ import {
   RadioTower,
   RefreshCw,
   Search,
+  Settings,
   ShieldAlert,
   Star,
   Sun,
@@ -981,6 +982,8 @@ function App() {
   const [logFilter, setLogFilter] = useState<ActivityLogFilter>('all')
   const [logQuery, setLogQuery] = useState('')
   const [shortcutsOpen, setShortcutsOpen] = useState(false)
+  const [settingsOpen, setSettingsOpen] = useState(false)
+  const settingsCloseRef = useRef<HTMLButtonElement>(null)
   const shortcutsCloseRef = useRef<HTMLButtonElement>(null)
   const [imageState, setImageState] = useState<'idle' | 'busy' | 'error'>('idle')
   const [tickAt, setTickAt] = useState(() => Date.now())
@@ -1050,6 +1053,10 @@ function App() {
   useEffect(() => {
     if (shortcutsOpen) shortcutsCloseRef.current?.focus()
   }, [shortcutsOpen])
+
+  useEffect(() => {
+    if (settingsOpen) settingsCloseRef.current?.focus()
+  }, [settingsOpen])
 
   // У режимі «авто» тема реагує на системну навіть без перезавантаження сторінки.
   useEffect(() => {
@@ -1662,6 +1669,10 @@ function App() {
           setShortcutsOpen(false)
           return
         }
+        if (settingsOpen) {
+          setSettingsOpen(false)
+          return
+        }
         // Toast поверх усього: перший Escape знімає його, а не вибір області.
         if (toast) {
           setToast(null)
@@ -1693,6 +1704,10 @@ function App() {
         setShortcutsOpen((current) => !current)
         return
       }
+      if (event.key === 's' && !event.ctrlKey && !event.metaKey && !event.altKey) {
+        setSettingsOpen((current) => !current)
+        return
+      }
       // Стрілки переводять фокус по списку регіонів; Enter і так активує рядок-кнопку.
       if (event.key === 'ArrowDown' || event.key === 'ArrowUp' || event.key === 'Home' || event.key === 'End') {
         const rows = Array.from(regionListRef.current?.querySelectorAll<HTMLButtonElement>('.region-row') ?? [])
@@ -1712,7 +1727,7 @@ function App() {
     }
     window.addEventListener('keydown', handleKey)
     return () => window.removeEventListener('keydown', handleKey)
-  }, [toast, mapFullscreen, shortcutsOpen])
+  }, [toast, mapFullscreen, shortcutsOpen, settingsOpen])
 
   const toggleNotifications = async () => {
     if (notificationsEnabled) {
@@ -1853,6 +1868,16 @@ function App() {
           </button>
           <button
             type="button"
+            className={`settings-toggle${settingsOpen ? ' filter-active' : ''}`}
+            onClick={() => setSettingsOpen((current) => !current)}
+            aria-label={t('settings.button')}
+            title={t('settings.button')}
+            aria-keyshortcuts="S"
+          >
+            <Settings size={15} />
+          </button>
+          <button
+            type="button"
             className="theme-toggle"
             onClick={() => setThemeMode((current) => (current === 'auto' ? 'light' : current === 'light' ? 'dark' : 'auto'))}
             aria-label={t(`theme.mode.${themeMode}`)}
@@ -1902,9 +1927,94 @@ function App() {
               <div><dt><kbd>?</kbd></dt><dd>{t('shortcuts.help')}</dd></div>
               <div><dt><kbd>/</kbd></dt><dd>{t('shortcuts.search')}</dd></div>
               <div><dt><kbd>F</kbd></dt><dd>{t('shortcuts.fullscreen')}</dd></div>
+              <div><dt><kbd>S</kbd></dt><dd>{t('shortcuts.settings')}</dd></div>
               <div><dt><kbd>Esc</kbd></dt><dd>{t('shortcuts.escape')}</dd></div>
               <div><dt><kbd>↑</kbd><kbd>↓</kbd><kbd>Home</kbd><kbd>End</kbd></dt><dd>{t('shortcuts.rows')}</dd></div>
             </dl>
+          </div>
+        </div>
+      )}
+
+      {settingsOpen && (
+        <div className="modal-backdrop" onClick={() => setSettingsOpen(false)}>
+          <div
+            className="shortcuts-card settings-card"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="settings-title"
+            onClick={(event) => event.stopPropagation()}
+            onKeyDown={(event) => {
+              if (event.key !== 'Tab') return
+              const items = Array.from(event.currentTarget.querySelectorAll<HTMLElement>('button'))
+              if (!items.length) return
+              const first = items[0]
+              const last = items[items.length - 1]
+              if (event.shiftKey && document.activeElement === first) {
+                event.preventDefault()
+                last.focus()
+              } else if (!event.shiftKey && document.activeElement === last) {
+                event.preventDefault()
+                first.focus()
+              }
+            }}
+          >
+            <div className="shortcuts-head">
+              <Settings size={15} />
+              <strong id="settings-title">{t('settings.title')}</strong>
+              <button type="button" className="toast-dismiss" ref={settingsCloseRef} onClick={() => setSettingsOpen(false)} aria-label={t('settings.close')}>
+                <X size={14} />
+              </button>
+            </div>
+            <div className="settings-group">
+              <span className="raion-heading">{t('settings.theme')}</span>
+              <div className="settings-row">
+                {(['auto', 'light', 'dark'] as const).map((mode) => (
+                  <button key={mode} type="button" className={themeMode === mode ? 'filter-active' : ''} aria-pressed={themeMode === mode} onClick={() => setThemeMode(mode)}>
+                    {mode === 'auto' ? <Monitor size={14} /> : mode === 'light' ? <Sun size={14} /> : <Moon size={14} />}
+                    {mode === 'auto' ? t('settings.themeAuto') : mode === 'light' ? t('settings.themeLight') : t('settings.themeDark')}
+                  </button>
+                ))}
+              </div>
+            </div>
+            <div className="settings-group">
+              <span className="raion-heading">{t('settings.map')}</span>
+              <div className="settings-row">
+                <button type="button" className={mapMode === 'fill' ? 'filter-active' : ''} aria-pressed={mapMode === 'fill'} onClick={() => setMapMode('fill')}>
+                  <Layers size={14} /> {t('settings.mapFill')}
+                </button>
+                <button type="button" className={mapMode === 'dots' ? 'filter-active' : ''} aria-pressed={mapMode === 'dots'} onClick={() => setMapMode('dots')}>
+                  <CircleDot size={14} /> {t('settings.mapDots')}
+                </button>
+                <button type="button" className={palette === 'cb' ? 'filter-active' : ''} aria-pressed={palette === 'cb'} onClick={() => setPalette(palette === 'cb' ? 'default' : 'cb')}>
+                  <Contrast size={14} /> {t('settings.paletteCb')}
+                </button>
+              </div>
+            </div>
+            <div className="settings-group">
+              <span className="raion-heading">{t('settings.updates')}</span>
+              <div className="settings-row">
+                <button type="button" className={updateMode === 'poll' ? 'filter-active' : ''} aria-pressed={updateMode === 'poll'} onClick={() => setUpdateMode('poll')}>
+                  <RefreshCw size={14} /> {t('mode.poll')}
+                </button>
+                <button type="button" className={updateMode === 'live' ? 'filter-active' : ''} aria-pressed={updateMode === 'live'} onClick={() => setUpdateMode('live')}>
+                  <RadioTower size={14} /> {t('mode.live')}
+                </button>
+              </div>
+            </div>
+            <div className="settings-group">
+              <span className="raion-heading">{t('settings.notifications')}</span>
+              <div className="settings-row">
+                <button type="button" className={notifySound ? 'filter-active' : ''} aria-pressed={notifySound} onClick={() => setNotifySound((current) => !current)}>
+                  <Bell size={14} /> {t('panel.sound')}
+                </button>
+                <button type="button" className={notifyQuiet ? 'filter-active' : ''} aria-pressed={notifyQuiet} onClick={() => setNotifyQuiet((current) => !current)}>
+                  <Moon size={14} /> {t('panel.quiet')}
+                </button>
+                <button type="button" className={notifyFavoritesOnly ? 'filter-active' : ''} aria-pressed={notifyFavoritesOnly} onClick={() => setNotifyFavoritesOnly((current) => !current)}>
+                  <Star size={14} /> {t('panel.favOnly', { count: favorites.length })}
+                </button>
+              </div>
+            </div>
           </div>
         </div>
       )}
