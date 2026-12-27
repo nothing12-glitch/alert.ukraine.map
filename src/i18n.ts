@@ -472,6 +472,18 @@ const messages = {
     pl: 'Mapa pokazuje zapisy źródła, które mogą być opóźnione względem oficjalnych ostrzeżeń; brak oznaczenia nie gwarantuje bezpieczeństwa.',
   },
 
+  'about.title': { uk: 'Про дані', en: 'About the data', pl: 'O danych' },
+  'about.source': { uk: 'Джерело', en: 'Source', pl: 'Źródło' },
+  'about.sourceBody': { uk: 'Карта отримує відкритий потік тривог з {source} і публікує знімки окремим циклом.', en: 'The map reads the public alert feed from {source} and publishes snapshots in a separate loop.', pl: 'Mapa pobiera publiczny strumień alarmów z {source} i publikuje migawki w osobnej pętli.' },
+  'about.delay': { uk: 'Затримка', en: 'Delay', pl: 'Opóźnienie' },
+  'about.delayBody': { uk: 'Між подією та позначкою на мапі проходить від кількох секунд до кількох хвилин. Якщо дані застаріли більше ніж на 4 хвилини, мапа показує попередження.', en: 'Between an event and a map marker there are seconds to minutes. If data is older than 4 minutes the map shows a staleness warning.', pl: 'Między zdarzeniem a oznaczeniem na mapie mija od sekund do minut. Gdy dane są starsze niż 4 minuty, mapa pokazuje ostrzeżenie o nieaktualności.' },
+  'about.levels': { uk: 'Рівні', en: 'Levels', pl: 'Poziomy' },
+  'about.levelsBody': { uk: 'Жовтий — загроза небезпеки, червоний — небезпека на місцевості. Запис без рівня рахується червоним на випадок неповних даних.', en: 'Yellow means a threat may exist, red means danger on the ground. A record without a level counts as red in case of incomplete data.', pl: 'Żółty oznacza możliwe zagrożenie, czerwony — niebezpieczeństwo w terenie. Wpis bez poziomu jest liczony jako czerwony na wypadek niepełnych danych.' },
+  'about.score': { uk: 'Індекс небезпеки', en: 'Danger index', pl: 'Wskaźnik zagrożenia' },
+  'about.scoreBody': { uk: 'Індекс 0–100 враховує кількість активних тривог, їх тип (радіаційна найважча), район чи область, і як довго тривга вже активна.', en: 'The 0–100 index weighs how many alerts are active, their kind (radiation counts heaviest), oblast or raion scope, and how long each alert has been running.', pl: 'Indeks 0–100 uwzględnia liczbę aktywnych alarmów, ich typ (najcięższy jest radiacyjny), zasięg obwodu lub rejonu oraz czas trwania alarmu.' },
+  'about.privacy': { uk: 'Приватність', en: 'Privacy', pl: 'Prywatność' },
+  'about.privacyBody': { uk: 'Улюблені області, нотатки, вигляди та історія зберігаються лише у вашому браузері. Жодної аналітики чи серверного обліку.', en: 'Favorites, notes, saved views and history stay in your browser only. No analytics, no server-side accounts.', pl: 'Ulubione regiony, notatki, widoki i historia pozostają wyłącznie w Twojej przeglądarce. Bez analityki i kont po stronie serwera.' },
+
   'selected.more': {
     uk: 'і ще {count} у цій області',
     en: 'and {count} more in this region',

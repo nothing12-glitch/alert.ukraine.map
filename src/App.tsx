@@ -3520,6 +3520,32 @@ function App() {
         </table>
       </div>
 
+      <details className="about-panel">
+        <summary><Activity size={15} /> {t('about.title')}</summary>
+        <dl className="about-list">
+          <div>
+            <dt>{t('about.source')}</dt>
+            <dd>{t('about.sourceBody', { source: feedSource || 'api.ukrainealarm.com' })}</dd>
+          </div>
+          <div>
+            <dt>{t('about.delay')}</dt>
+            <dd>{t('about.delayBody')}</dd>
+          </div>
+          <div>
+            <dt>{t('about.levels')}</dt>
+            <dd>{t('about.levelsBody')}</dd>
+          </div>
+          <div>
+            <dt>{t('about.score')}</dt>
+            <dd>{t('about.scoreBody')}</dd>
+          </div>
+          <div>
+            <dt>{t('about.privacy')}</dt>
+            <dd>{t('about.privacyBody')}</dd>
+          </div>
+        </dl>
+      </details>
+
       <footer className="app-footer">
         <p>{t('footer.disclaimer')}</p>
         <span>
