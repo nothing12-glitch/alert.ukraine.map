@@ -520,10 +520,20 @@
   stroke: var(--map-hatch);
 }
 
-/* Коли відомо, які саме райони під тривогаю, область підсвічуємо блідим тлом,
-   а насиченим кольором малюємо лише контури районів (накладка, обрізана межею області). */
+/* Мапа живе частинками: область із відомими районами завжди сіра, а барву
+   тривоги отримує лише конкретний район. Спокійні райони прозорі — крізь них
+   видно сірий фон області, тож підсвітка при наведенні працює як раніше. */
+.region-shape.state-active.has-raions,
 .region-shape.state-partial.has-raions {
-  fill: color-mix(in srgb, var(--region-color, var(--map-active)) 30%, var(--map-clear));
+  fill: var(--map-clear);
+  stroke: #edf3ef;
+}
+
+.region-shape.has-raions:hover,
+.region-shape.has-raions:focus-visible {
+  fill: #91b6a4;
+  stroke: #37594b;
+  stroke-width: calc(2.8px * var(--zoom-scale, 1));
 }
 
 .raion-layer {
@@ -531,8 +541,14 @@
 }
 
 .raion-shape {
+  fill: none;
+  stroke: color-mix(in srgb, #101010 14%, transparent);
+  stroke-width: calc(0.8px * var(--zoom-scale, 1));
+}
+
+.raion-shape.level-red,
+.raion-shape.level-yellow {
   fill: var(--region-color, var(--map-active));
-  fill-opacity: 0.88;
   stroke: color-mix(in srgb, var(--region-color, var(--map-active)) 55%, #101010);
   stroke-width: calc(1.1px * var(--zoom-scale, 1));
 }
@@ -1516,11 +1532,35 @@
   stroke: color-mix(in srgb, var(--region-color, var(--map-active)) 55%, #e4eee8);
 }
 
+:root[data-theme='dark'] .region-shape.state-active.has-raions,
+:root[data-theme='dark'] .region-shape.state-partial.has-raions {
+  fill: var(--map-clear);
+  stroke: #16241f;
+}
+
+:root[data-theme='dark'] .raion-shape:not(.level-red):not(.level-yellow) {
+  stroke: color-mix(in srgb, #e4eee8 12%, transparent);
+}
+
+:root[data-theme='dark'] .raion-shape.level-red,
+:root[data-theme='dark'] .raion-shape.level-yellow {
+  stroke: color-mix(in srgb, var(--region-color, var(--map-active)) 55%, #e4eee8);
+}
+
 :root[data-theme='dark'] .region-shape.state-active:hover,
 :root[data-theme='dark'] .region-shape.state-active:focus-visible,
 :root[data-theme='dark'] .region-shape.state-partial:hover,
 :root[data-theme='dark'] .region-shape.state-partial:focus-visible {
   fill: color-mix(in srgb, var(--region-color, var(--map-active)) 78%, #ffffff);
+}
+
+/* Після кольорового hover: області з районами при наведенні лишаються спокійними. */
+:root[data-theme='dark'] .region-shape.state-active.has-raions:hover,
+:root[data-theme='dark'] .region-shape.state-active.has-raions:focus-visible,
+:root[data-theme='dark'] .region-shape.state-partial.has-raions:hover,
+:root[data-theme='dark'] .region-shape.state-partial.has-raions:focus-visible {
+  fill: #3d6153;
+  stroke: #8fc3ab;
 }
 
 :root[data-theme='dark'] .region-outline-halo {

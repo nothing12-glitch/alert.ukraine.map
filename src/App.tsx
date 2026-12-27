@@ -69,6 +69,19 @@ type UpdateMode = 'poll' | 'live'
 type Theme = 'light' | 'dark'
 type ActivityEvent = { id: string; action: 'new' | 'ended'; alert: OfficialAlert; at: string }
 type ToastEvent = { id: string; action: 'new' | 'ended'; alert: OfficialAlert }
+
+// Кілька районів однієї області з однаковою тривогою в тості виглядають як
+// дублікати, тому згортаємо однакові рядки в один з лічильником.
+function groupToastEvents(events: ToastEvent[], label: (alert: OfficialAlert) => string) {
+  const groups = new Map<string, { event: ToastEvent; count: number }>()
+  for (const event of events) {
+    const key = `${event.action}|${label(event.alert)}|${normalizeLocation(event.alert.type)}`
+    const found = groups.get(key)
+    if (found) found.count += 1
+    else groups.set(key, { event, count: 1 })
+  }
+  return [...groups.values()]
+}
 type HourlySample = { minute: number; active: number; red: number }
 type DayBucket = { minute: number; active: string[]; red: string[] }
 type RegionVisual = { state: AlertState; level: ThreatLevel | null; kind: ThreatKind | null }
@@ -315,8 +328,8 @@ type RegionSummary = {
 
 type Threat = { kind: ThreatKind; level: ThreatLevel }
 
-export type RaionOverlayItem = { name: string; d: string; level: ThreatLevel; kind: ThreatKind }
-export type RaionOverlay = { items: RaionOverlayItem[]; allMatched: boolean }
+export type RaionTile = { name: string; d: string; level: ThreatLevel | null; kind: ThreatKind | null }
+export type RaionOverlay = { tiles: RaionTile[]; unmatched: boolean }
 
 // Найгірша загроза scope: спочатку за типом, у межах одного типу — за рівнем.
 function worstThreat(current: Threat | undefined, alert: OfficialAlert): Threat {
@@ -828,10 +841,15 @@ function App() {
     if (previous && !fromCache) {
       const newAlerts = feedAlerts.filter((alert) => !previous.has(getAlertKey(alert)))
       const endedAlerts = [...previous.values()].filter((alert) => !currentKeys.has(getAlertKey(alert)))
+      // Підвищення рівня (жовтий→червоний) змінює ключ, тож та сама тривога
+      // потрапляла і в «нові», і у «відбій» — у тості вона показується лише як нова.
+      const alertIdentity = (alert: OfficialAlert) => `${normalizeLocation(alert.location)}|${normalizeLocation(alert.type)}`
+      const escalated = new Set(newAlerts.map(alertIdentity))
+      const endedReal = endedAlerts.filter((alert) => !escalated.has(alertIdentity(alert)))
       const now = new Date().toISOString()
       const events: ActivityEvent[] = [
         ...newAlerts.map((alert, index) => ({ id: `new-${now}-${index}`, action: 'new' as const, alert, at: now })),
-        ...endedAlerts.map((alert, index) => ({ id: `ended-${now}-${index}`, action: 'ended' as const, alert, at: now })),
+        ...endedReal.map((alert, index) => ({ id: `ended-${now}-${index}`, action: 'ended' as const, alert, at: now })),
       ]
 
       if (events.length) {
@@ -965,23 +983,33 @@ function App() {
       return count ? [[region.id, count]] : []
     }),
   ) as Record<string, number>
-  // Для часткових областей збираємо зіставлені райони з найгіршою загрозою в кожному.
+  // Базовий шар мапи — райони: малюємо всі контури області, а не лише ті, де тривога.
+  // Спокійні райони лишаються прозорими (крізь них видно сіру область), а район під
+  // тривогою дістає барву найгіршої загрози в ньому. Область цілком під тривогою —
+  // тривають усі її райони.
   const raionOverlays = Object.fromEntries(
     regions.flatMap((region): [string, RaionOverlay][] => {
+      const shapes = raionsByRegionId.get(region.id)
+      if (!shapes?.length) return []
       const summary = summaries[region.id]
-      if (!summary?.partialLevel || !summary.raions.length) return []
       const byShape = new Map<RaionShape, Threat>()
+      if (summary?.wholeThreat) {
+        for (const shape of shapes) byShape.set(shape, summary.wholeThreat)
+      }
       let matched = 0
-      for (const alert of summary.raions) {
+      for (const alert of summary?.raions ?? []) {
         const shape = findRaionShape(region.id, alert.location)
         if (!shape) continue
         matched += 1
         byShape.set(shape, worstThreat(byShape.get(shape), alert))
       }
-      if (!matched) return []
+      const unmatched = Boolean(summary?.partialLevel) && matched < (summary?.raions.length ?? 0)
       return [[region.id, {
-        items: [...byShape.entries()].map(([shape, threat]) => ({ name: shape.name, d: shape.d, level: threat.level, kind: threat.kind })),
-        allMatched: matched === summary.raions.length,
+        tiles: shapes.map((shape) => {
+          const threat = byShape.get(shape)
+          return { name: shape.name, d: shape.d, level: threat?.level ?? null, kind: threat?.kind ?? null }
+        }),
+        unmatched,
       }]]
     }),
   ) as Record<string, RaionOverlay>
@@ -1345,10 +1373,10 @@ function App() {
             <button type="button" className="toast-dismiss" onClick={() => setToast(null)} aria-label={t('toast.dismiss')}>×</button>
           </div>
           <ul>
-            {toast.events.map((event) => (
+            {groupToastEvents(toast.events, displayAlertLocation).map(({ event, count }) => (
               <li key={event.id}>
                 <i className={event.action === 'new' ? 'event-new' : 'event-ended'} />
-                <span>{displayAlertLocation(event.alert)} · {alertTypeLabel(lang, event.alert.type)}</span>
+                <span>{displayAlertLocation(event.alert)} · {alertTypeLabel(lang, event.alert.type)}{count > 1 ? ` ×${count}` : ''}</span>
               </li>
             ))}
           </ul>

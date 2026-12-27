@@ -332,7 +332,7 @@ export default function UkraineMap({
           {/* Районні контури обрізаємо межею області: навіть якщо підгонка проєкції
               десь на кілометр повзме, за межі області фарба не вийде. */}
           {regions
-            .filter((region) => raionOverlays[region.id]?.items.length)
+            .filter((region) => raionOverlays[region.id]?.tiles.length)
             .map((region) => (
               <clipPath key={`raion-clip-${region.id}`} id={`raion-clip-${region.id}`}>
                 <path d={region.path} />
@@ -354,7 +354,7 @@ export default function UkraineMap({
               ref={(node) => {
                 pathRefs.current[region.id] = node
               }}
-              className={`region-shape state-${state}${level ? ` level-${level}` : ''}${kind ? ` kind-${kind}` : ''}${isSelected ? ' is-selected' : ''}${raionOverlays[region.id]?.items.length ? ' has-raions' : ''}`}
+              className={`region-shape state-${state}${level ? ` level-${level}` : ''}${kind ? ` kind-${kind}` : ''}${isSelected ? ' is-selected' : ''}${raionOverlays[region.id]?.tiles.length ? ' has-raions' : ''}`}
               d={region.path}
               role="button"
               tabIndex={0}
@@ -379,23 +379,23 @@ export default function UkraineMap({
         })}
 
         {regions
-          .filter((region) => statuses[region.id] === 'partial' && !raionOverlays[region.id]?.allMatched)
+          .filter((region) => statuses[region.id] === 'partial' && (raionOverlays[region.id] ? raionOverlays[region.id].unmatched : true))
           .map((region) => (
             <path key={`hatch-${region.id}`} className="region-hatch" d={region.path} fill="url(#district-hatch)" aria-hidden="true" />
           ))}
 
         {regions.map((region) => {
           const overlay = raionOverlays[region.id]
-          if (!overlay?.items.length) return null
+          if (!overlay?.tiles.length || statuses[region.id] === 'unknown') return null
           return (
             <g key={`raions-${region.id}`} className="raion-layer" clipPath={`url(#raion-clip-${region.id})`} aria-hidden="true">
-              {overlay.items.map((item) => (
+              {overlay.tiles.map((tile) => (
                 <path
-                  key={item.name}
-                  className={`raion-shape level-${item.level} kind-${item.kind}`}
-                  d={item.d}
+                  key={tile.name}
+                  className={`raion-shape${tile.level ? ` level-${tile.level} kind-${tile.kind}` : ''}`}
+                  d={tile.d}
                 >
-                  <title>{item.name}</title>
+                  <title>{tile.name}</title>
                 </path>
               ))}
             </g>
