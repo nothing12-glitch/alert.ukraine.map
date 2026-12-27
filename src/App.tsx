@@ -23,6 +23,7 @@ import {
   MapPinned,
   Maximize2,
   Monitor,
+  Music,
   Moon,
   Printer,
   RadioTower,
@@ -825,16 +826,36 @@ function writeStored(key: string, value: unknown) {
 
 let alertAudioContext: AudioContext | null = null
 
-function playAlertTone() {
+export type SoundTone = 'classic' | 'rising' | 'urgent'
+
+export function normalizeSoundTone(stored: string): SoundTone {
+  return stored === 'rising' || stored === 'urgent' ? stored : 'classic'
+}
+
+const toneKeys: Record<SoundTone, MessageKey> = {
+  classic: 'settings.toneClassic',
+  rising: 'settings.toneRising',
+  urgent: 'settings.toneUrgent',
+}
+
+// Ноти сигналу: класичне «вгору-вниз», висхідна тріоль і тривожний подвійний пульс.
+export function toneFrequencies(tone: SoundTone): number[] {
+  if (tone === 'rising') return [523, 659, 784]
+  if (tone === 'urgent') return [1046, 784, 1046, 784]
+  return [880, 660]
+}
+
+function playAlertTone(tone: SoundTone) {
   try {
     alertAudioContext ??= new AudioContext()
     const context = alertAudioContext
     if (context.state === 'suspended') void context.resume()
 
-    for (const [index, frequency] of [880, 660].entries()) {
+    const step = tone === 'urgent' ? 0.14 : 0.2
+    for (const [index, frequency] of toneFrequencies(tone).entries()) {
       const oscillator = context.createOscillator()
       const gain = context.createGain()
-      const from = context.currentTime + index * 0.2
+      const from = context.currentTime + index * step
 
       oscillator.type = 'sine'
       oscillator.frequency.value = frequency
@@ -855,9 +876,9 @@ function vibrateDevice(pattern: number[]) {
   vibrate?.call(navigator, pattern)
 }
 
-function notifyAboutThreats(alerts: OfficialAlert[], soundEnabled: boolean, notificationsEnabled: boolean, lang: Language) {
+function notifyAboutThreats(alerts: OfficialAlert[], soundEnabled: boolean, notificationsEnabled: boolean, lang: Language, tone: SoundTone) {
   if (soundEnabled) {
-    playAlertTone()
+    playAlertTone(tone)
     vibrateDevice([200, 90, 200])
   }
 
@@ -1113,10 +1134,11 @@ function App() {
   )
   const [notifyFavoritesOnly, setNotifyFavoritesOnly] = useState(() => readStored('alert-map-notify-favorites-only', false))
   const [notifySound, setNotifySound] = useState(() => readStored('alert-map-notify-sound', true))
+  const [notifyTone, setNotifyTone] = useState<SoundTone>(() => normalizeSoundTone(readStored<string>('alert-map-notify-tone', 'classic')))
   const [notifyQuiet, setNotifyQuiet] = useState(() => readStored('alert-map-notify-quiet', false))
   const previousAlerts = useRef<Map<string, OfficialAlert> | null>(null)
   const previousStates = useRef<Record<string, RegionVisual> | null>(null)
-  const notifySettings = useRef({ favoritesOnly: notifyFavoritesOnly, sound: notifySound, quiet: notifyQuiet, favorites, lang })
+  const notifySettings = useRef({ favoritesOnly: notifyFavoritesOnly, sound: notifySound, tone: notifyTone, quiet: notifyQuiet, favorites, lang })
   const [installPrompt, setInstallPrompt] = useState<InstallPromptEvent | null>(null)
   const [isOffline, setIsOffline] = useState(() => !navigator.onLine)
   // Районна геометрія довантажується у фон: до її появи мапа працює цілими областями.
@@ -1133,8 +1155,8 @@ function App() {
   }, [])
 
   useEffect(() => {
-    notifySettings.current = { favoritesOnly: notifyFavoritesOnly, sound: notifySound, quiet: notifyQuiet, favorites, lang }
-  }, [notifyFavoritesOnly, notifySound, notifyQuiet, favorites, lang])
+    notifySettings.current = { favoritesOnly: notifyFavoritesOnly, sound: notifySound, tone: notifyTone, quiet: notifyQuiet, favorites, lang }
+  }, [notifyFavoritesOnly, notifySound, notifyTone, notifyQuiet, favorites, lang])
 
   useEffect(() => {
     document.title = t('app.title')
@@ -1249,7 +1271,7 @@ function App() {
         ...endedReal.map((alert, index) => ({ id: `ended-${now}-${index}`, action: 'ended' as const, alert, at: now })),
       ]
 
-      const { favoritesOnly, sound, quiet: quietOn, favorites: favoriteIds, lang: notificationLang } = notifySettings.current
+      const { favoritesOnly, sound, tone: notifyTone, quiet: quietOn, favorites: favoriteIds, lang: notificationLang } = notifySettings.current
       // Тихі години: історія поповнюється, але тостів, звуку та пушів немає.
       const quietNow = quietOn && isQuietHour(Date.now())
 
@@ -1264,7 +1286,7 @@ function App() {
           })
         : newAlerts
 
-      if (scopedThreats.length && !quietNow) notifyAboutThreats(scopedThreats, sound, notificationsEnabled, notificationLang)
+      if (scopedThreats.length && !quietNow) notifyAboutThreats(scopedThreats, sound, notificationsEnabled, notificationLang, notifyTone)
     }
 
     previousAlerts.current = currentAlerts
@@ -1352,6 +1374,7 @@ function App() {
   useEffect(() => writeStored('alert-map-notifications', notificationsEnabled), [notificationsEnabled])
   useEffect(() => writeStored('alert-map-notify-favorites-only', notifyFavoritesOnly), [notifyFavoritesOnly])
   useEffect(() => writeStored('alert-map-notify-sound', notifySound), [notifySound])
+  useEffect(() => writeStored('alert-map-notify-tone', notifyTone), [notifyTone])
   useEffect(() => writeStored('alert-map-notify-quiet', notifyQuiet), [notifyQuiet])
   useEffect(() => writeStored('alert-map-region-sort', regionSort), [regionSort])
   useEffect(() => writeStored('alert-map-update-mode-v2', updateMode), [updateMode])
@@ -2174,6 +2197,22 @@ function App() {
                 <button type="button" className={notifyFavoritesOnly ? 'filter-active' : ''} aria-pressed={notifyFavoritesOnly} onClick={() => setNotifyFavoritesOnly((current) => !current)}>
                   <Star size={14} /> {t('panel.favOnly', { count: favorites.length })}
                 </button>
+              </div>
+              <div className="settings-row">
+                {(['classic', 'rising', 'urgent'] as SoundTone[]).map((tone) => (
+                  <button
+                    key={tone}
+                    type="button"
+                    className={notifyTone === tone ? 'filter-active' : ''}
+                    aria-pressed={notifyTone === tone}
+                    onClick={() => {
+                      setNotifyTone(tone)
+                      playAlertTone(tone)
+                    }}
+                  >
+                    <Music size={14} /> {t(toneKeys[tone])}
+                  </button>
+                ))}
               </div>
             </div>
           </div>

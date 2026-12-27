@@ -21,6 +21,7 @@ import {
   isQuietHour,
   normalizeLocation,
   normalizeMapMode,
+  normalizeSoundTone,
   nextDensity,
   nextMapMode,
   nextPalette,
@@ -29,6 +30,7 @@ import {
   replayView,
   sparkPoints,
   sparkSeries,
+  toneFrequencies,
   topDangerEntries,
   upsertWeekTotal,
   worstThreat,
@@ -631,5 +633,25 @@ describe('sparkSeries and sparkPoints', () => {
   it('maps values onto polyline coordinates', () => {
     expect(sparkPoints([0, 1], 10, 4)).toBe('0.0,4.0 10.0,0.0')
     expect(sparkPoints([0.5], 10, 4)).toBe('')
+  })
+})
+
+describe('notification sound tones', () => {
+  it('falls back to the classic tone for unknown values', () => {
+    expect(normalizeSoundTone('urgent')).toBe('urgent')
+    expect(normalizeSoundTone('rising')).toBe('rising')
+    expect(normalizeSoundTone('silence')).toBe('classic')
+  })
+
+  it('defines distinct frequency patterns per tone', () => {
+    expect(toneFrequencies('classic')).toEqual([880, 660])
+    const rising = toneFrequencies('rising')
+    expect(rising.length).toBe(3)
+    expect([...rising].sort((a, b) => a - b)).toEqual(rising)
+    const urgent = toneFrequencies('urgent')
+    expect(urgent.length).toBe(4)
+    expect(urgent[0]).toBe(urgent[2])
+    expect(urgent[1]).toBe(urgent[3])
+    expect(urgent[0]).toBeGreaterThan(urgent[1])
   })
 })
