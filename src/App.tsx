@@ -515,6 +515,16 @@ export function sparkPoints(values: number[], width: number, height: number): st
   return values.map((value, index) => `${(index * step).toFixed(1)},${(height - value * height).toFixed(1)}`).join(' ')
 }
 
+// Typeahead за назвами: цикл від останнього збігу, щоб повтор клавіш переходив далі.
+export function typeaheadIndex(titles: string[], buffer: string, lastIndex: number): number {
+  if (!buffer) return -1
+  for (let step = 0; step < titles.length; step += 1) {
+    const index = ((lastIndex + 1 + step) % titles.length + titles.length) % titles.length
+    if (titles[index].startsWith(buffer)) return index
+  }
+  return -1
+}
+
 // Кошик доби оновлюється, лише коли картина справді змінилась: інакше добу поспіль
 // писали б однакові рядки, і журнал ріс би без жодної нової тривоги.
 // Кадр із минулого кошика: активні й червоні списки перетворюєм на статуси мапи.
@@ -1124,6 +1134,8 @@ function App() {
   const [search, setSearch] = useState('')
   const searchRef = useRef<HTMLInputElement>(null)
   const regionListRef = useRef<HTMLDivElement>(null)
+  // Typeahead: назви оновлюються щорендеру, буфер клавіш живе тут само.
+  const typeaheadRef = useRef({ titles: [] as string[], ids: [] as string[], buffer: '', at: 0, lastIndex: -1 })
   const [focusedRaion, setFocusedRaion] = useState<{ regionId: string; name: string } | null>(readInitialRaion)
   const [initialFilters] = useState(readInitialFilters)
   const [typeFilter, setTypeFilter] = useState<TypeFilter>(initialFilters.type)
@@ -1823,6 +1835,12 @@ function App() {
     closed.forEach((panel) => panel.removeAttribute('open'))
   }
 
+  const typeaheadTitles = visibleRegions.map((region) => displayTitle(region).toLocaleLowerCase('uk'))
+  useEffect(() => {
+    typeaheadRef.current.titles = typeaheadTitles
+    typeaheadRef.current.ids = visibleRegions.map((region) => region.id)
+  })
+
   useEffect(() => {
     const handleKey = (event: KeyboardEvent) => {
       const target = event.target as HTMLElement | null
@@ -1870,6 +1888,26 @@ function App() {
       }
       if (event.key === 's' && !event.ctrlKey && !event.metaKey && !event.altKey) {
         setSettingsOpen((current) => !current)
+        return
+      }
+      // Друкований набір літер просто на сторінці переходить до області за назвою.
+      if (!shortcutsOpen && !settingsOpen && /^\p{L}$/u.test(event.key) && !event.ctrlKey && !event.metaKey && !event.altKey) {
+        const ta = typeaheadRef.current
+        const now = Date.now()
+        if (now - ta.at > 1500) {
+          ta.buffer = ''
+          ta.lastIndex = -1
+        }
+        ta.at = now
+        ta.buffer = (ta.buffer + event.key).toLocaleLowerCase('uk')
+        const index = typeaheadIndex(ta.titles, ta.buffer, ta.lastIndex)
+        if (index >= 0) {
+          ta.lastIndex = index
+          focusSequence.current += 1
+          setSelectedId(ta.ids[index])
+          setFocusRequest({ regionId: ta.ids[index], token: focusSequence.current })
+          event.preventDefault()
+        }
         return
       }
       // Стрілки переводять фокус по списку регіонів; Enter і так активує рядок-кнопку.
@@ -2108,6 +2146,7 @@ function App() {
               <div><dt><kbd>/</kbd></dt><dd>{t('shortcuts.search')}</dd></div>
               <div><dt><kbd>F</kbd></dt><dd>{t('shortcuts.fullscreen')}</dd></div>
               <div><dt><kbd>S</kbd></dt><dd>{t('shortcuts.settings')}</dd></div>
+              <div><dt><kbd>А-Я</kbd></dt><dd>{t('shortcuts.typeahead')}</dd></div>
               <div><dt><kbd>Esc</kbd></dt><dd>{t('shortcuts.escape')}</dd></div>
               <div><dt><kbd>↑</kbd><kbd>↓</kbd><kbd>Home</kbd><kbd>End</kbd></dt><dd>{t('shortcuts.rows')}</dd></div>
             </dl>

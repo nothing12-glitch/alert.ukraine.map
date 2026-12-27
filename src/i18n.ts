@@ -164,6 +164,7 @@ const messages = {
   'shortcuts.search': { uk: 'переходить до пошуку по областях', en: 'jumps to the region search', pl: 'przechodzi do wyszukiwania regionów' },
   'shortcuts.fullscreen': { uk: 'розгортує мапу на весь екран', en: 'toggles fullscreen map', pl: 'przełącza mapę pełnoekranową' },
   'shortcuts.settings': { uk: 'відкриває та закриває налаштування', en: 'opens and closes settings', pl: 'otwiera i zamyka ustawienia' },
+  'shortcuts.typeahead': { uk: 'набір літер переходить до області за назвою', en: 'typing letters jumps to a region by name', pl: 'wpisywanie liter przechodzi do regionu po nazwie' },
   'settings.button': { uk: 'Налаштування', en: 'Settings', pl: 'Ustawienia' },
   'settings.title': { uk: 'Налаштування інтерфейсу', en: 'Interface settings', pl: 'Ustawienia interfejsu' },
   'settings.close': { uk: 'Закрити налаштування', en: 'Close settings', pl: 'Zamknij ustawienia' },

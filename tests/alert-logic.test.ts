@@ -33,6 +33,7 @@ import {
   sparkSeries,
   toneFrequencies,
   topDangerEntries,
+  typeaheadIndex,
   upsertWeekTotal,
   worstThreat,
   zoneClockAt,
@@ -680,5 +681,22 @@ describe('custom quiet range', () => {
     expect(clampHour(31)).toBe(23)
     expect(clampHour(7.6)).toBe(8)
     expect(clampHour(Number.NaN)).toBe(23)
+  })
+})
+
+describe('typeaheadIndex', () => {
+  const titles = ['львівська', 'луганська', 'вівська', 'київська']
+
+  it('finds the first prefix match', () => {
+    expect(typeaheadIndex(titles, 'льв', -1)).toBe(0)
+    expect(typeaheadIndex(titles, 'ки', -1)).toBe(3)
+    expect(typeaheadIndex(titles, 'дн', -1)).toBe(-1)
+    expect(typeaheadIndex(titles, '', -1)).toBe(-1)
+  })
+
+  it('cycles past the last match on repeated keys', () => {
+    expect(typeaheadIndex(titles, 'л', 0)).toBe(1)
+    expect(typeaheadIndex(titles, 'л', 1)).toBe(0)
+    expect(typeaheadIndex([], 'л', 0)).toBe(-1)
   })
 })
