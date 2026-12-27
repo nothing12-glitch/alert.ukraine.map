@@ -3081,3 +3081,20 @@
 :root[data-theme='dark'] .raion-chip.filter-active {
   background: #16261e;
 }
+
+.nearby-block {
+  display: grid;
+  gap: 6px;
+  border-top: 1px dashed var(--line);
+  padding-top: 8px;
+}
+
+.nearby-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.nearby-row .raion-chip {
+  width: auto;
+}

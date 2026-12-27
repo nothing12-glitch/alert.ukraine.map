@@ -23,7 +23,7 @@ import {
   type OfficialAlert,
   type ToastEvent,
 } from '../src/App'
-import { markerRadius, pathCentroid } from '../src/map-utils'
+import { markerRadius, nearestRegionIds, pathCentroid } from '../src/map-utils'
 
 function makeAlert(overrides: Partial<OfficialAlert> = {}): OfficialAlert {
   return {
@@ -272,6 +272,27 @@ describe('markerRadius', () => {
     expect(markerRadius(50)).toBe(7.5)
     expect(markerRadius(100)).toBe(12)
     expect(markerRadius(500)).toBe(12)
+  })
+})
+
+describe('nearestRegionIds', () => {
+  const centroids = {
+    a: { x: 0, y: 0 },
+    b: { x: 1, y: 0 },
+    c: { x: 10, y: 0 },
+    d: { x: 0, y: 2 },
+  }
+
+  it('orders regions by centroid distance and excludes the origin', () => {
+    expect(nearestRegionIds(centroids, 'a', 3)).toEqual(['b', 'd', 'c'])
+  })
+
+  it('respects the limit', () => {
+    expect(nearestRegionIds(centroids, 'a', 1)).toEqual(['b'])
+  })
+
+  it('returns empty for an unknown region', () => {
+    expect(nearestRegionIds(centroids, 'zzz', 4)).toEqual([])
   })
 })
 

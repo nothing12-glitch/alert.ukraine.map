@@ -324,6 +324,13 @@ export function dangerTierClass(score: number): string {
 
 // Тільки для друкованого зводу: нульові та «тихі» області до списку не беруться.
 export { markerRadius, pathCentroid } from './map-utils'
+import { nearestRegionIds, pathCentroid } from './map-utils'
+
+const regionCentroids: Record<string, { x: number; y: number }> = {}
+for (const region of regions) {
+  const center = pathCentroid(region.path)
+  if (center) regionCentroids[region.id] = center
+}
 
 export function topDangerEntries(dangerById: Record<string, number>, limit = 10) {
   return Object.entries(dangerById)
@@ -1425,6 +1432,7 @@ function App() {
     ? typeFilteredAlerts.filter((alert) => getAlertRegionId(alert) === selectedRegion.id && getAlertScope(alert) === 'oblast')
     : []
   const selectedRaions = selectedRegion ? summaries[selectedRegion.id]?.raions ?? [] : []
+  const nearbyIds = selectedRegion ? nearestRegionIds(regionCentroids, selectedRegion.id, 4) : []
   const sourceUrl = 'https://map.ukrainealarm.com/'
   const displayTitle = useCallback((region: Region) => regionTitle(lang, region.id, region.title), [lang])
   const mapRegions = useMemo(
@@ -2213,6 +2221,29 @@ function App() {
                         </li>
                       ))}
                     </ul>
+                  </div>
+                )}
+                {nearbyIds.length > 0 && (
+                  <div className="nearby-block">
+                    <span className="raion-heading" title={t('selected.nearbyHint')}>{t('selected.nearby')}</span>
+                    <div className="nearby-row">
+                      {nearbyIds.map((id) => {
+                        const neighbor = regions.find((region) => region.id === id)
+                        if (!neighbor) return null
+                        return (
+                          <button
+                            key={id}
+                            type="button"
+                            className="raion-chip"
+                            onClick={() => focusRegion(id)}
+                            title={t('selected.nearbyGo', { region: displayTitle(neighbor) })}
+                          >
+                            <i className={`row-marker state-${statuses[id] ?? 'clear'}`} />
+                            <span>{displayTitle(neighbor)}</span>
+                          </button>
+                        )
+                      })}
+                    </div>
                   </div>
                 )}
               </div>

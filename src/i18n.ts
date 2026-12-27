@@ -432,6 +432,17 @@ const messages = {
     en: 'Click a raion to highlight it on the map',
     pl: 'Kliknij rejon, aby podświetlić go na mapie',
   },
+  'selected.nearby': { uk: 'Найближчі області', en: 'Nearest regions', pl: 'Najbliższe obwody' },
+  'selected.nearbyHint': {
+    uk: 'Області відсортовані за відстанню центрів контурів на мапі',
+    en: 'Regions sorted by the distance between their map outlines’ centers',
+    pl: 'Obwody posortowane według odległości między środkami ich konturów na mapie',
+  },
+  'selected.nearbyGo': {
+    uk: 'Перейти до {region}',
+    en: 'Go to {region}',
+    pl: 'Przejdź do {region}',
+  },
   'selected.sparkHint': {
     uk: 'Стовпчики показують активні тривоги щохвилини за останню годину; жовтий — жовтий рівень небезпеки',
     en: 'Bars show active alerts per minute over the last hour; yellow marks the yellow threat level',

@@ -75,3 +75,24 @@ export function pathCentroid(path: string): { x: number; y: number } | null {
 export function markerRadius(score: number) {
   return score > 0 ? 3 + (Math.min(100, score) / 100) * 9 : 0
 }
+
+// Найближчі області за евклідовою відстанню між центроїдами контурів.
+export function nearestRegionIds(
+  centroids: Record<string, { x: number; y: number }>,
+  id: string,
+  limit: number,
+): string[] {
+  const origin = centroids[id]
+  if (!origin) return []
+  return Object.entries(centroids)
+    .filter(([other]) => other !== id)
+    .sort((a, b) => distance(origin, a[1]) - distance(origin, b[1]) || a[0].localeCompare(b[0]))
+    .slice(0, limit)
+    .map(([other]) => other)
+}
+
+function distance(a: { x: number; y: number }, b: { x: number; y: number }) {
+  const dx = a.x - b.x
+  const dy = a.y - b.y
+  return Math.sqrt(dx * dx + dy * dy)
+}
