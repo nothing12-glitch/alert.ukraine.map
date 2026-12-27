@@ -525,6 +525,16 @@ const messages = {
   'panel.logToday': { uk: 'Сьогодні', en: 'Today', pl: 'Dziś' },
   'panel.logYesterday': { uk: 'Учора', en: 'Yesterday', pl: 'Wczoraj' },
   'panel.logMore': { uk: 'Показати ще {n}', en: 'Show {n} more', pl: 'Pokaż jeszcze {n}' },
+  'panel.logFilter.all': { uk: 'Усі', en: 'All', pl: 'Wszystkie' },
+  'panel.logFilter.new': { uk: 'Нові', en: 'New', pl: 'Nowe' },
+  'panel.logFilter.ended': { uk: 'Відбій', en: 'Ended', pl: 'Zakończone' },
+  'panel.logFilterAria': { uk: 'Фільтр журналу подій', en: 'Activity log filter', pl: 'Filtr dziennika zdarzeń' },
+  'panel.logSearch': { uk: 'Пошук у журналі…', en: 'Search the log…', pl: 'Szukaj w dzienniku…' },
+  'panel.logNoMatches': {
+    uk: 'Немає подій за вибраним фільтром',
+    en: 'No events match the current filter',
+    pl: 'Brak zdarzeń dla bieżącego filtra',
+  },
 
   'level.red': { uk: 'Червона тривога', en: 'Red alert', pl: 'Czerwony alarm' },
   'level.yellow': { uk: 'Жовта тривога', en: 'Yellow alert', pl: 'Żółty alarm' },

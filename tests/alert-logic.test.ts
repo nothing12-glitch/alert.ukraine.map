@@ -5,6 +5,7 @@ import {
   dangerScore,
   dangerTierClass,
   dayTotals,
+  filterActivityEvents,
   getAlertLevel,
   getAlertScope,
   groupHistoryByDay,
@@ -412,6 +413,28 @@ describe('groupHistoryByDay', () => {
     expect(groups[0].label).not.toBe('today')
     expect(groups[0].label).not.toBe('yesterday')
     expect(groups[0].label).toContain('Dec')
+  })
+})
+
+describe('filterActivityEvents', () => {
+  const events: ActivityEvent[] = [
+    { id: '1', action: 'new', alert: makeAlert({ location: 'Лубни', type: 'Повітряна тривога' }), at: '2026-12-27T05:00:00Z' },
+    { id: '2', action: 'ended', alert: makeAlert({ location: 'Ірпінь', type: 'Хімічна тривога' }), at: '2026-12-27T04:00:00Z' },
+  ]
+  const labelOf = (alert: OfficialAlert) => alert.region
+
+  it('keeps everything by default', () => {
+    expect(filterActivityEvents(events, 'all', '', labelOf)).toHaveLength(2)
+  })
+
+  it('filters by action type', () => {
+    expect(filterActivityEvents(events, 'ended', '', labelOf).map((e) => e.id)).toEqual(['2'])
+  })
+
+  it('matches the query against location and type case-insensitively', () => {
+    expect(filterActivityEvents(events, 'all', 'Лубн', labelOf).map((e) => e.id)).toEqual(['1'])
+    expect(filterActivityEvents(events, 'all', 'Хімічн', labelOf).map((e) => e.id)).toEqual(['2'])
+    expect(filterActivityEvents(events, 'all', 'радіаційна', labelOf)).toEqual([])
   })
 })
 

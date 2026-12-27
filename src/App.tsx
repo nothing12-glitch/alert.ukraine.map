@@ -513,6 +513,30 @@ export function upsertWeekTotal(
   return next
 }
 
+export type ActivityLogFilter = 'all' | 'new' | 'ended'
+
+const logFilterKeys: Record<ActivityLogFilter, MessageKey> = {
+  all: 'panel.logFilter.all',
+  new: 'panel.logFilter.new',
+  ended: 'panel.logFilter.ended',
+}
+
+// Фільтр журналу подій: за типом дії та текстом (тип/місто/область), без регістру.
+export function filterActivityEvents(
+  events: ActivityEvent[],
+  mode: ActivityLogFilter,
+  query: string,
+  labelOf: (alert: OfficialAlert) => string,
+): ActivityEvent[] {
+  const needle = normalizeLocation(query)
+  return events.filter((event) => {
+    if (mode !== 'all' && event.action !== mode) return false
+    if (!needle) return true
+    const haystack = normalizeLocation(`${labelOf(event.alert)} ${event.alert.location} ${event.alert.type}`)
+    return haystack.includes(needle)
+  })
+}
+
 // Події йдуть від найсвіжішої, тож групи днів уже впорядковані без сортування.
 export function groupHistoryByDay(events: ActivityEvent[], nowMs: number, locale: string) {
   const today = utcDayOf(new Date(nowMs))
@@ -935,6 +959,8 @@ function App() {
   const [mapMode, setMapMode] = useState<'fill' | 'dots'>(() => (readStored<string>('alert-map-map-mode', 'fill') === 'dots' ? 'dots' : 'fill'))
   const [replayMinute, setReplayMinute] = useState<number | null>(null)
   const [historyExpanded, setHistoryExpanded] = useState(false)
+  const [logFilter, setLogFilter] = useState<ActivityLogFilter>('all')
+  const [logQuery, setLogQuery] = useState('')
   const [shortcutsOpen, setShortcutsOpen] = useState(false)
   const shortcutsCloseRef = useRef<HTMLButtonElement>(null)
   const [imageState, setImageState] = useState<'idle' | 'busy' | 'error'>('idle')
@@ -1498,9 +1524,18 @@ function App() {
   const pollInterval = updateMode === 'live' ? livePollIntervalMs : pollIntervalMs
   const recentEvents = activityHistory.slice(0, tickerLimit)
   const historyLocale = lang === 'uk' ? 'uk-UA' : lang === 'pl' ? 'pl-PL' : 'en-US'
+  const filteredLog = useMemo(
+    () => filterActivityEvents(
+      activityHistory,
+      logFilter,
+      logQuery,
+      (alert) => regionTitle(lang, getAlertRegionId(alert) ?? '', alert.region),
+    ),
+    [activityHistory, logFilter, logQuery, lang],
+  )
   const historyGroups = useMemo(
-    () => groupHistoryByDay(historyExpanded ? activityHistory : activityHistory.slice(0, 40), tickAt, historyLocale),
-    [activityHistory, historyExpanded, tickAt, historyLocale],
+    () => groupHistoryByDay(historyExpanded ? filteredLog : filteredLog.slice(0, 40), tickAt, historyLocale),
+    [filteredLog, historyExpanded, tickAt, historyLocale],
   )
 
   const currentDayMinute = Math.floor(tickAt / dayBucketMs)
@@ -2497,6 +2532,28 @@ function App() {
 
           <details className="activity-panel">
             <summary><History size={15} /> {t('panel.log')} <span>{activityHistory.length}</span></summary>
+            <div className="log-tools">
+              <div className="log-filter" role="group" aria-label={t('panel.logFilterAria')}>
+                {(['all', 'new', 'ended'] as const).map((mode) => (
+                  <button
+                    key={mode}
+                    type="button"
+                    className={logFilter === mode ? 'log-filter-btn filter-active' : 'log-filter-btn'}
+                    onClick={() => setLogFilter(mode)}
+                  >
+                    {t(logFilterKeys[mode])}
+                  </button>
+                ))}
+              </div>
+              <input
+                className="log-search"
+                type="search"
+                value={logQuery}
+                onChange={(event) => setLogQuery(event.target.value)}
+                placeholder={t('panel.logSearch')}
+                aria-label={t('panel.logSearch')}
+              />
+            </div>
             <div className="activity-list">
               {historyGroups.map((group) => (
                 <div className="activity-day-block" key={group.day}>
@@ -2516,9 +2573,10 @@ function App() {
                 </div>
               ))}
               {activityHistory.length === 0 && <p>{t('panel.logEmpty')}</p>}
-              {activityHistory.length > 40 && !historyExpanded && (
+              {activityHistory.length > 0 && filteredLog.length === 0 && <p>{t('panel.logNoMatches')}</p>}
+              {filteredLog.length > 40 && !historyExpanded && (
                 <button className="log-more" onClick={() => setHistoryExpanded(true)}>
-                  {t('panel.logMore', { n: activityHistory.length - 40 })}
+                  {t('panel.logMore', { n: filteredLog.length - 40 })}
                 </button>
               )}
             </div>

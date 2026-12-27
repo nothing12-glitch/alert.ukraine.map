@@ -3098,3 +3098,58 @@
 .nearby-row .raion-chip {
   width: auto;
 }
+
+.log-tools {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 10px;
+  border-bottom: 1px solid var(--line);
+}
+
+.log-filter {
+  display: inline-flex;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  overflow: hidden;
+}
+
+.log-filter-btn {
+  border: 0;
+  background: var(--canvas);
+  color: var(--muted);
+  font: inherit;
+  font-size: 10px;
+  padding: 3px 7px;
+  cursor: pointer;
+}
+
+.log-filter-btn + .log-filter-btn {
+  border-left: 1px solid var(--line);
+}
+
+.log-filter-btn.filter-active {
+  background: var(--teal);
+  color: #fbfdfb;
+}
+
+.log-search {
+  flex: 1;
+  min-width: 0;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: var(--canvas);
+  color: var(--ink);
+  font: inherit;
+  font-size: 10px;
+  padding: 3px 7px;
+}
+
+.log-search:focus-visible {
+  outline: 2px solid var(--teal);
+  outline-offset: 1px;
+}
+
+:root[data-theme='dark'] .log-filter-btn.filter-active {
+  color: #0e1714;
+}
