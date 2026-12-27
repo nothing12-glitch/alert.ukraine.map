@@ -265,6 +265,11 @@ const messages = {
   },
   'map.title': { uk: 'Карта областей', en: 'Map of oblasts', pl: 'Mapa obwodów' },
   'regions.count': { uk: '{count} {regions}', en: '{count} {regions}', pl: '{count} {regions}' },
+  'map.tip.raions': {
+    uk: 'Районів із тривогою: {n}',
+    en: 'Districts under alert: {n}',
+    pl: 'Rejony objęte alarmem: {n}',
+  },
   'map.aria': {
     uk: 'Інтерактивна карта повітряних тривог України',
     en: 'Interactive air alert map of Ukraine',

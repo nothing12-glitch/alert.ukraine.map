@@ -448,6 +448,51 @@
   cursor: grabbing;
 }
 
+/* Тултип курсора:нативний SVG <title> з'являється із затримкою, тому підказка своя. */
+.map-tip {
+  position: absolute;
+  z-index: 6;
+  display: grid;
+  gap: 2px;
+  max-width: 210px;
+  padding: 7px 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.94);
+  box-shadow: 0 6px 18px rgba(23, 35, 30, 0.16);
+  pointer-events: none;
+}
+
+.map-tip-title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 600;
+  font-size: 12px;
+  color: var(--ink);
+}
+
+.map-tip-status,
+.map-tip-raions {
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.map-tip-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex: none;
+}
+
+.map-tip-dot.dot-red {
+  background: var(--map-active);
+}
+
+.map-tip-dot.dot-yellow {
+  background: var(--map-yellow);
+}
+
 .ukraine-map {
   display: block;
   width: 100%;
@@ -1566,6 +1611,11 @@
   border-color: #243931;
   background-color: #101c17;
   background-image: linear-gradient(#182923 1px, transparent 1px), linear-gradient(90deg, #182923 1px, transparent 1px);
+}
+
+:root[data-theme='dark'] .map-tip {
+  background: rgba(16, 28, 23, 0.94);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
 }
 
 :root[data-theme='dark'] .region-shape {

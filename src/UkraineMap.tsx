@@ -94,6 +94,7 @@ export default function UkraineMap({
   const base = useMemo(() => parseViewBox(viewBox), [viewBox])
   const [viewport, setViewport] = useState<Viewport>(base)
   const [hoveredId, setHoveredId] = useState<string | null>(null)
+  const [tipPos, setTipPos] = useState<{ x: number; y: number; w: number; h: number } | null>(null)
   const [isPanning, setIsPanning] = useState(false)
   const stageRef = useRef<HTMLDivElement>(null)
   const svgRef = useRef<SVGSVGElement>(null)
@@ -265,6 +266,7 @@ export default function UkraineMap({
   const handlePointerDown = (event: ReactPointerEvent<HTMLDivElement>) => {
     if (event.button !== 0) return
     if ((event.target as Element).closest('.map-controls')) return
+    setTipPos(null)
     window.cancelAnimationFrame(frameRef.current)
     frameRef.current = 0
     commitViewport(viewportRef.current)
@@ -365,7 +367,16 @@ export default function UkraineMap({
               onClick={() => selectRegion(region.id)}
               onDoubleClick={() => onFocusRegion(region.id)}
               onMouseEnter={() => setHoveredId(region.id)}
-              onMouseLeave={() => setHoveredId((current) => (current === region.id ? null : current))}
+              onPointerMove={(event) => {
+                if (event.pointerType !== 'mouse' || isPanning) return
+                const rect = stageRef.current?.getBoundingClientRect()
+                if (!rect) return
+                setTipPos({ x: event.clientX - rect.left, y: event.clientY - rect.top, w: rect.width, h: rect.height })
+              }}
+              onMouseLeave={() => {
+                setHoveredId((current) => (current === region.id ? null : current))
+                setTipPos(null)
+              }}
               onFocus={() => setHoveredId(region.id)}
               onBlur={() => setHoveredId((current) => (current === region.id ? null : current))}
               onKeyDown={(event) => {
@@ -374,11 +385,10 @@ export default function UkraineMap({
                   onSelect(region.id)
                 }
               }}
-            >
-              <title>{ariaLabel}</title>
-            </path>
+            />
           )
         })}
+
 
         {regions
           .filter((region) => statuses[region.id] === 'partial' && (raionOverlays[region.id] ? raionOverlays[region.id].unmatched : true))
@@ -421,6 +431,29 @@ export default function UkraineMap({
           </g>
         ))}
       </svg>
+
+      {hoveredRegion && tipPos && !isPanning && (
+        <div
+          className="map-tip"
+          aria-hidden="true"
+          style={{
+            left: tipPos.x + (tipPos.x > tipPos.w - 220 ? -12 : 12),
+            top: tipPos.y + (tipPos.y > tipPos.h - 84 ? -12 : 12),
+            transform: `translate(${tipPos.x > tipPos.w - 220 ? '-100%' : '0'}, ${tipPos.y > tipPos.h - 84 ? '-100%' : '0'})`,
+          }}
+        >
+          <span className="map-tip-title">
+            {levels[hoveredRegion.id] && <i className={`map-tip-dot dot-${levels[hoveredRegion.id]}`} />}
+            {hoveredRegion.title}
+          </span>
+          <span className="map-tip-status">{labels[hoveredRegion.id] ?? ''}</span>
+          {(raionOverlays[hoveredRegion.id]?.tiles.filter((tile) => tile.level).length ?? 0) > 0 && (
+            <span className="map-tip-raions">
+              {t('map.tip.raions', { n: raionOverlays[hoveredRegion.id].tiles.filter((tile) => tile.level).length })}
+            </span>
+          )}
+        </div>
+      )}
 
       <div className="map-controls" role="group" aria-label={t('map.zoomAria')}>
         <button
