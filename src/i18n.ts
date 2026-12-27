@@ -381,6 +381,7 @@ const messages = {
   'panel.filterAll': { uk: 'Усі', en: 'All', pl: 'Wszystkie' },
   'panel.filterActive': { uk: 'Зі статусом', en: 'With status', pl: 'Ze statusem' },
   'panel.favorites': { uk: 'Обрані', en: 'Favorites', pl: 'Ulubione' },
+  'panel.dangerHint': { uk: 'Індекс небезпеки 0–100: рівень, тип, охоплення й тривалість тривоги', en: 'Danger index 0–100: level, threat type, coverage and alert duration', pl: 'Wskaźnik zagrożenia 0–100: poziom, rodzaj, zasięg i czas alarmu' },
   'panel.typesTitle': { uk: 'Типи тривог зараз', en: 'Alert types right now', pl: 'Rodzaje alarmów teraz' },
   'panel.filterAria': { uk: 'Фільтр регіонів', en: 'Region filter', pl: 'Filtr obwodów' },
   'panel.notifyAria': { uk: 'Налаштування сповіщень', en: 'Notification settings', pl: 'Ustawienia powiadomień' },

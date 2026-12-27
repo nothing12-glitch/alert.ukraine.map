@@ -1206,6 +1206,38 @@
   color: var(--muted);
 }
 
+/* Індекс небезпеки: компактний бейдж у рядку списку та в панелі області. */
+.danger-chip {
+  flex: none;
+  min-width: 22px;
+  padding: 1px 5px;
+  border-radius: 6px;
+  font-family: var(--mono);
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 1.7;
+  text-align: center;
+}
+
+.selected-region .danger-chip {
+  margin-left: 8px;
+}
+
+.danger-chip.d-high {
+  color: #fff;
+  background: #d9453c;
+}
+
+.danger-chip.d-mid {
+  color: #fff;
+  background: #cf7a24;
+}
+
+.danger-chip.d-low {
+  color: #4a3c10;
+  background: #e6c14b;
+}
+
 .region-filters button {
   min-height: 29px;
   flex: 1;

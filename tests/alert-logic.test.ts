@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest'
 import {
   appendHourlySample,
   buildRaionIndex,
+  dangerScore,
+  dangerTierClass,
   getAlertLevel,
   getAlertScope,
   groupToastEvents,
@@ -157,6 +159,31 @@ describe('buildRaionIndex', () => {
   it('returns null for unknown regions', () => {
     const index = buildRaionIndex(shapes as never)
     expect(index.findRaionShape('lviv', 'Лубенськ')).toBeNull()
+  })
+})
+
+describe('dangerScore', () => {
+  it('is zero without a threat level', () => {
+    expect(dangerScore(null, null, 5, 120)).toBe(0)
+  })
+
+  it('ranks red above yellow for equal inputs', () => {
+    expect(dangerScore('red', 'air', 0, 0)).toBeGreaterThan(dangerScore('yellow', 'air', 0, 0))
+  })
+
+  it('weighs dangerous kinds higher', () => {
+    expect(dangerScore('red', 'radiation', 0, 0)).toBeGreaterThan(dangerScore('red', 'air', 0, 0))
+  })
+
+  it('caps the total at 100', () => {
+    expect(dangerScore('red', 'radiation', 999, 9999)).toBeLessThanOrEqual(100)
+  })
+
+  it('maps scores to tiers', () => {
+    expect(dangerTierClass(85)).toBe('d-high')
+    expect(dangerTierClass(50)).toBe('d-mid')
+    expect(dangerTierClass(10)).toBe('d-low')
+    expect(dangerTierClass(0)).toBe('d-none')
   })
 })
 

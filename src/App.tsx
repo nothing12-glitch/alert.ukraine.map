@@ -294,6 +294,21 @@ const statusOrder: Record<AlertState, number> = {
   unknown: 3,
 }
 
+// Індекс небезпеки 0–100: рівень + вага типу + ширина охоплення + тривалість.
+// Це ранжування для списку й панелі, а не офіційна характеристика загрози.
+export function dangerScore(level: ThreatLevel | null, kind: ThreatKind | null, raionCount: number, ageMinutes: number): number {
+  if (!level) return 0
+  const base = level === 'red' ? 45 : 25
+  const kindWeight = kind ? kindPriority[kind] * 3 : 0
+  const breadth = Math.min(25, raionCount * 3)
+  const age = Math.min(15, Math.floor(Math.max(0, ageMinutes) / 5))
+  return Math.min(100, base + kindWeight + breadth + age)
+}
+
+export function dangerTierClass(score: number): string {
+  return score >= 70 ? 'd-high' : score >= 40 ? 'd-mid' : score > 0 ? 'd-low' : 'd-none'
+}
+
 const CLEARED_NOTICE_MS = 5 * 60_000
 const pollIntervalMs = 20_000
 const livePollIntervalMs = 5_000
@@ -1200,6 +1215,32 @@ function App() {
   const partialRegionCount = Object.keys(partialCounts).length
   const airAlertCount = typeFilteredAlerts.filter(isAirAlert).length
   const otherThreatCount = typeFilteredAlerts.length - airAlertCount
+  const dangerById = useMemo(() => {
+    const oldestIso = new Map<string, string>()
+    for (const alert of alerts) {
+      const regionId = getAlertRegionId(alert)
+      if (!regionId) continue
+      const iso = alert.startedAtIso
+      const current = oldestIso.get(regionId)
+      if (iso && (!current || iso < current)) oldestIso.set(regionId, iso)
+    }
+    const out: Record<string, number> = {}
+    for (const region of regions) {
+      const summary = summaries[region.id]
+      if (!summary) {
+        out[region.id] = 0
+        continue
+      }
+      let kind: ThreatKind | null = null
+      for (const threat of [summary.wholeThreat, summary.partialThreat]) {
+        if (threat && (!kind || kindPriority[threat.kind] > kindPriority[kind])) kind = threat.kind
+      }
+      const iso = oldestIso.get(region.id)
+      const age = iso ? (tickAt - Date.parse(iso)) / 60_000 : 0
+      out[region.id] = dangerScore(summary.wholeLevel ?? summary.partialLevel ?? null, kind, summary.raions.length, age)
+    }
+    return out
+  }, [alerts, summaries, tickAt])
   // Розбивка береться з повного потоку, щоб кнопки фільтра не «з’їдали» решту типів.
   const typeBreakdown = useMemo(() => {
     const counts = new Map<string, { n: number; kind: ThreatKind; isAir: boolean }>()
@@ -1750,7 +1791,12 @@ function App() {
             <div className="selected-region" aria-live="polite">
               <div className={`selected-indicator state-${visualStateOf(selectedRegion.id)}${regionLevels[selectedRegion.id] ? ` level-${regionLevels[selectedRegion.id]}` : ''}${regionKinds[selectedRegion.id] ? ` kind-${regionKinds[selectedRegion.id]}` : ''}`} />
               <div className="selected-region-copy">
-                <strong>{displayTitle(selectedRegion)}</strong>
+                <strong>
+                  {displayTitle(selectedRegion)}
+                  {dangerById[selectedRegion.id] > 0 && (
+                    <span className={`danger-chip ${dangerTierClass(dangerById[selectedRegion.id])}`} title={t('panel.dangerHint')}>{dangerById[selectedRegion.id]}</span>
+                  )}
+                </strong>
                 <span>{regionLabels[selectedRegion.id]}</span>
                 {selectedAlerts.slice(0, 5).map((alert) => (
                   <span key={`${alert.location}-${alert.type}`} className="selected-alert-type">
@@ -1982,6 +2028,9 @@ function App() {
                   <span className={`row-marker state-${visualState}${level ? ` level-${level}` : ''}${kindClass}`} />
                   <span className="row-name">{displayTitle(region)}</span>
                   <span className={`row-status status-label-${visualState}${level ? ` level-${level}` : ''}`}>{regionLabels[region.id]}</span>
+                  {dangerById[region.id] > 0 && (
+                    <b className={`danger-chip ${dangerTierClass(dangerById[region.id])}`} title={t('panel.dangerHint')}>{dangerById[region.id]}</b>
+                  )}
                   <ArrowUpRight size={14} className="row-arrow" />
                 </button>
               )
