@@ -372,6 +372,8 @@ const messages = {
   'selected.zoom': { uk: 'Наблизити область', en: 'Zoom to region', pl: 'Przybliż obwód' },
   'selected.copy': { uk: 'Копіювати зведення', en: 'Copy summary', pl: 'Kopiuj podsumowanie' },
   'selected.copied': { uk: 'Скопійовано', en: 'Copied', pl: 'Skopiowano' },
+  'selected.share': { uk: 'Скопіювати посилання на цей стан мапи', en: 'Copy a link to this map state', pl: 'Skopiuj link do tego stanu mapy' },
+  'selected.shareCopied': { uk: 'Посилання скопійовано', en: 'Link copied', pl: 'Link skopiowany' },
 
   'panel.eyebrow': { uk: 'ПЕРЕЛІК', en: 'LIST', pl: 'LISTA' },
   'panel.title': { uk: 'Регіони', en: 'Regions', pl: 'Regiony' },

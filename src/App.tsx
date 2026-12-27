@@ -11,6 +11,7 @@ import {
   History,
   ImageDown,
   Layers,
+  Link2,
   MapPinned,
   Maximize2,
   Monitor,
@@ -611,7 +612,29 @@ function notifyAboutThreats(alerts: OfficialAlert[], soundEnabled: boolean, noti
 
 function readInitialRegion() {
   const regionId = new URLSearchParams(window.location.search).get('region')
-  return regionId && regions.some((region) => region.id === regionId) ? regionId : null
+  if (regionId && regions.some((region) => region.id === regionId)) return regionId
+  // Без ?region, але з ?raion усе одно відкриваємо область із цим районом.
+  return readInitialRaion()?.regionId ?? null
+}
+
+// Глибоке посилання: «raion=відбір:Назва» відновлює сфокусований район після відкриття.
+function readInitialRaion(): { regionId: string; name: string } | null {
+  const raw = new URLSearchParams(window.location.search).get('raion')
+  if (!raw) return null
+  const [regionId, ...nameParts] = raw.split(':')
+  const name = nameParts.join(':')
+  if (!regionId || !name || !regions.some((region) => region.id === regionId)) return null
+  return { regionId, name }
+}
+
+function readInitialFilters(): { type: TypeFilter; region: RegionFilter } {
+  const params = new URLSearchParams(window.location.search)
+  const type = params.get('tf')
+  const region = params.get('rf')
+  return {
+    type: type === 'air' || type === 'other' ? type : 'all',
+    region: region === 'active' || region === 'favorite' ? region : 'all',
+  }
 }
 
 function readInitialThemeMode(): ThemeMode {
@@ -774,13 +797,15 @@ function App() {
   )
   const [dayHistory, setDayHistory] = useState<DayBucket[]>(() => readStored<DayBucket[]>(dayHistoryKey, []))
   const [copied, setCopied] = useState(false)
+  const [linkCopied, setLinkCopied] = useState(false)
   const [imageState, setImageState] = useState<'idle' | 'busy' | 'error'>('idle')
   const [tickAt, setTickAt] = useState(() => Date.now())
   const [search, setSearch] = useState('')
   const searchRef = useRef<HTMLInputElement>(null)
-  const [focusedRaion, setFocusedRaion] = useState<{ regionId: string; name: string } | null>(null)
-  const [typeFilter, setTypeFilter] = useState<TypeFilter>('all')
-  const [regionFilter, setRegionFilter] = useState<RegionFilter>('all')
+  const [focusedRaion, setFocusedRaion] = useState<{ regionId: string; name: string } | null>(readInitialRaion)
+  const [initialFilters] = useState(readInitialFilters)
+  const [typeFilter, setTypeFilter] = useState<TypeFilter>(initialFilters.type)
+  const [regionFilter, setRegionFilter] = useState<RegionFilter>(initialFilters.region)
   const [updateMode, setUpdateMode] = useState<UpdateMode>(() => (
     readStored<UpdateMode>('alert-map-update-mode-v2', 'poll') === 'live' ? 'live' : 'poll'
   ))
@@ -861,10 +886,16 @@ function App() {
     const params = new URLSearchParams(window.location.search)
     if (selectedId) params.set('region', selectedId)
     else params.delete('region')
+    if (focusedRaion) params.set('raion', `${focusedRaion.regionId}:${focusedRaion.name}`)
+    else params.delete('raion')
+    if (typeFilter !== 'all') params.set('tf', typeFilter)
+    else params.delete('tf')
+    if (regionFilter !== 'all') params.set('rf', regionFilter)
+    else params.delete('rf')
     params.set('lang', lang)
     params.set('theme', theme)
     window.history.replaceState(null, '', `${window.location.pathname}?${params.toString()}`)
-  }, [selectedId, lang, theme])
+  }, [selectedId, lang, theme, focusedRaion, typeFilter, regionFilter])
 
   useEffect(() => {
     if (!toast) return
@@ -1193,7 +1224,13 @@ function App() {
     }
     return hits
   }, [search, raionIndex])
+  // Перший прогін ефект пропускає: інакше він одразу знімав би район, відновлений з URL.
+  const searchEffectPrimed = useRef(false)
   useEffect(() => {
+    if (!searchEffectPrimed.current) {
+      searchEffectPrimed.current = true
+      return
+    }
     setFocusedRaion(null)
   }, [search])
   const visibleRegions = [...regions]
@@ -1288,6 +1325,16 @@ function App() {
       window.setTimeout(() => setCopied(false), 2000)
     } catch {
       // Без Clipboard API залишається ручне копіювання зі списку.
+    }
+  }
+
+  const copyShareLink = async () => {
+    try {
+      await navigator.clipboard.writeText(window.location.href)
+      setLinkCopied(true)
+      window.setTimeout(() => setLinkCopied(false), 2000)
+    } catch {
+      // Без Clipboard API користувач скопіює адресу з рядка браузера.
     }
   }
 
@@ -1714,6 +1761,15 @@ function App() {
                   title={copied ? t('selected.copied') : t('selected.copy')}
                 >
                   {copied ? <Check size={15} /> : <Copy size={15} />}
+                </button>
+                <button
+                  type="button"
+                  className={`selected-action${linkCopied ? ' is-copied' : ''}`}
+                  onClick={() => void copyShareLink()}
+                  aria-label={t('selected.share')}
+                  title={linkCopied ? t('selected.shareCopied') : t('selected.share')}
+                >
+                  {linkCopied ? <Check size={15} /> : <Link2 size={15} />}
                 </button>
                 <button
                   type="button"
