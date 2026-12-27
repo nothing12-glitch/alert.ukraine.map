@@ -1157,6 +1157,11 @@
   color: var(--teal);
 }
 
+.metric-today strong {
+  font-size: 11px;
+  white-space: nowrap;
+}
+
 .type-filter,
 .region-filters {
   display: flex;

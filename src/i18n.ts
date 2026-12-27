@@ -339,6 +339,17 @@ const messages = {
   'map.red': { uk: 'ЧЕРВОНИХ', en: 'RED', pl: 'CZERWONE' },
   'map.yellow': { uk: 'ЖОВТИХ', en: 'YELLOW', pl: 'ŻÓŁTE' },
   'map.partial': { uk: 'ЧАСТКОВИХ', en: 'PARTIAL', pl: 'CZĘŚCIOWE' },
+  'map.today': { uk: 'СЬОГОДНІ', en: 'TODAY', pl: 'DZIŚ' },
+  'map.todayHint': {
+    uk: 'Сьогодні накопичено {today} тривоги-області; учора — {yesterday}',
+    en: 'Today accumulated {today} of region-alerts; yesterday — {yesterday}',
+    pl: 'Dziś naliczono {today} alarmów regionowych; wczoraj — {yesterday}',
+  },
+  'map.todayHintNew': {
+    uk: 'Сьогодні накопичено {today} тривоги-області; вчорашньої звірки ще немає',
+    en: 'Today accumulated {today} of region-alerts; no yesterday baseline yet',
+    pl: 'Dziś naliczono {today} alarmów regionowych; brak wczorajszego odniesienia',
+  },
   'map.redHint': {
     uk: 'Області з червоним рівнем загрози — всією областю або в окремих районах',
     en: 'Regions with a red threat level — oblast-wide or in some districts',

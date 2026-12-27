@@ -475,6 +475,17 @@ export function hourCellsFromDay(buckets: DayBucket[], regionId: string): (Threa
   return cells
 }
 
+// Сума кошиків активних областей; множник 5 — це хвилини на один кошик.
+export function dayTotals(buckets: DayBucket[]) {
+  let active = 0
+  let red = 0
+  for (const bucket of buckets) {
+    active += bucket.active.length
+    red += bucket.red.length
+  }
+  return { active, red }
+}
+
 // Тиждень тримається окремим стегом: добовий буфер на 288 кошиків для 7 днів замалий.
 export function upsertWeekTotal(
   totals: Record<string, { active: number; red: number }>,
@@ -1174,11 +1185,7 @@ function App() {
   useEffect(() => {
     if (!dayHistory.length) return
     const day = utcDayOf(new Date(dayHistory[dayHistory.length - 1].minute * dayBucketMs))
-    const totals = dayHistory.reduce(
-      (acc, bucket) => ({ active: acc.active + bucket.active.length, red: acc.red + bucket.red.length }),
-      { active: 0, red: 0 },
-    )
-    setWeekTotals((current) => upsertWeekTotal(current, day, totals))
+    setWeekTotals((current) => upsertWeekTotal(current, day, dayTotals(dayHistory)))
   }, [dayHistory])
 
   const typeFilteredAlerts = alerts.filter((alert) => {
@@ -1335,6 +1342,9 @@ function App() {
       yellowPercent: ((d.active - d.red) / peak) * 100,
     }))
   }, [weekTotals, tickAt, lang])
+  const todayMinutes = dayTotals(dayHistory).active * 5
+  const yesterdayDay = utcDayOf(new Date(tickAt - 86_400_000))
+  const yesterdayMinutes = weekTotals[yesterdayDay] ? weekTotals[yesterdayDay].active * 5 : null
   const regionLabels = Object.fromEntries(
     regions.map((region) => {
       const state = statuses[region.id] ?? 'unknown'
@@ -2001,6 +2011,13 @@ function App() {
             <div title={t('map.redHint')}><span>{t('map.red')}</span><strong>{redCount.toString().padStart(2, '0')}</strong></div>
             <div className="metric-yellow" title={t('map.yellowHint')}><span>{t('map.yellow')}</span><strong>{yellowCount.toString().padStart(2, '0')}</strong></div>
             <div className="metric-partial" title={t('map.partialHint')}><span>{t('map.partial')}</span><strong>{partialRegionCount.toString().padStart(2, '0')}</strong></div>
+            <div
+              className="metric-today"
+              title={yesterdayMinutes === null ? t('map.todayHintNew', { today: formatMinutes(lang, todayMinutes) }) : t('map.todayHint', { today: formatMinutes(lang, todayMinutes), yesterday: formatMinutes(lang, yesterdayMinutes) })}
+            >
+              <span>{t('map.today')}</span>
+              <strong>{formatMinutes(lang, todayMinutes)}</strong>
+            </div>
             <div className="metric-spark" title={t('spark.hint')}>
               <span>{t('spark.label')}</span>
               <HourlySparkline samples={hourlySamples} lang={lang} />

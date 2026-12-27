@@ -4,6 +4,7 @@ import {
   buildRaionIndex,
   dangerScore,
   dangerTierClass,
+  dayTotals,
   getAlertLevel,
   getAlertScope,
   groupHistoryByDay,
@@ -277,6 +278,19 @@ describe('nextPalette', () => {
   it('cycles between the default and color-blind palettes', () => {
     expect(nextPalette('default')).toBe('cb')
     expect(nextPalette('cb')).toBe('default')
+  })
+})
+
+describe('dayTotals', () => {
+  it('sums active and red region-buckets', () => {
+    expect(dayTotals([
+      { minute: 0, active: ['kharkiv', 'sumy'], red: ['kharkiv'] },
+      { minute: 1, active: ['sumy'], red: [] },
+    ])).toEqual({ active: 3, red: 1 })
+  })
+
+  it('is zero for an empty day', () => {
+    expect(dayTotals([])).toEqual({ active: 0, red: 0 })
   })
 })
 
