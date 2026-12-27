@@ -1811,6 +1811,11 @@ function App() {
                   )}
                 </strong>
                 <span>{regionLabels[selectedRegion.id]}</span>
+                {(ageById[selectedRegion.id] ?? 0) >= 1 && (
+                  <span className="selected-age" title={t('selected.ongoingHint')}>
+                    <Clock3 size={11} /> {t('selected.ongoing', { duration: formatMinutes(lang, ageById[selectedRegion.id]) })}
+                  </span>
+                )}
                 {selectedAlerts.slice(0, 5).map((alert) => (
                   <span key={`${alert.location}-${alert.type}`} className="selected-alert-type">
                     {displayAlertLocation(alert)} · {alertTypeLabel(lang, alert.type)} · {translate(lang, getAlertLevel(alert) === 'yellow' ? 'levelWord.yellow' : 'levelWord.red')} {t('level.word')} · {formatDateTime(lang, alert.startedAtIso)} · {formatDuration(lang, alert.startedAtIso)}

@@ -369,6 +369,8 @@ const messages = {
     en: 'Bars show active alerts per minute over the last hour; yellow marks the yellow threat level',
     pl: 'Słupki pokazują aktywne alarmy na minutę z ostatniej godziny; żółty oznacza żółty poziom zagrożenia',
   },
+  'selected.ongoing': { uk: 'Тривога безперервно: {duration}', en: 'Alert ongoing for: {duration}', pl: 'Alarm trwa nieprzerwanie: {duration}' },
+  'selected.ongoingHint': { uk: 'Час від найдавнішої активної тривоги в області', en: 'Time since the oldest active alert in the region', pl: 'Czas od najstarszego aktywnego alarmu w obwodzie' },
   'selected.zoom': { uk: 'Наблизити область', en: 'Zoom to region', pl: 'Przybliż obwód' },
   'selected.copy': { uk: 'Копіювати зведення', en: 'Copy summary', pl: 'Kopiuj podsumowanie' },
   'selected.copied': { uk: 'Скопійовано', en: 'Copied', pl: 'Skopiowano' },
