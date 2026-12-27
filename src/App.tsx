@@ -802,6 +802,7 @@ function App() {
   const [tickAt, setTickAt] = useState(() => Date.now())
   const [search, setSearch] = useState('')
   const searchRef = useRef<HTMLInputElement>(null)
+  const regionListRef = useRef<HTMLDivElement>(null)
   const [focusedRaion, setFocusedRaion] = useState<{ regionId: string; name: string } | null>(readInitialRaion)
   const [initialFilters] = useState(readInitialFilters)
   const [typeFilter, setTypeFilter] = useState<TypeFilter>(initialFilters.type)
@@ -910,7 +911,7 @@ function App() {
   }, [])
 
   const applyFeed = useCallback(({ feed, fromCache, misses }: FeedReadResult) => {
-    // Показуємо лише області, які є на мапі: Seвастополь та інші окремі міста сюди не входять.
+    // Показуємо лише області, які є на мапі: Севастополь та інші окремі міста сюди не входять.
     const feedAlerts = feed.alerts.filter((alert) => getAlertRegionId(alert) !== undefined)
     const currentAlerts = new Map(feedAlerts.map((alert) => [getAlertKey(alert), alert]))
     const currentKeys = new Set(currentAlerts.keys())
@@ -1360,6 +1361,23 @@ function App() {
       if (event.key === '/' && !event.ctrlKey && !event.metaKey && !event.altKey) {
         event.preventDefault()
         searchRef.current?.focus()
+        return
+      }
+      // Стрілки переводять фокус по списку регіонів; Enter і так активує рядок-кнопку.
+      if (event.key === 'ArrowDown' || event.key === 'ArrowUp' || event.key === 'Home' || event.key === 'End') {
+        const rows = Array.from(regionListRef.current?.querySelectorAll<HTMLButtonElement>('.region-row') ?? [])
+        if (!rows.length) return
+        const active = document.activeElement
+        const index = rows.findIndex((row) => row === active)
+        if (index === -1 && active !== document.body) return
+        event.preventDefault()
+        const forward = event.key === 'ArrowDown' || event.key === 'End'
+        const next = index === -1
+          ? (forward ? 0 : rows.length - 1)
+          : event.key === 'Home' ? 0
+            : event.key === 'End' ? rows.length - 1
+              : Math.min(rows.length - 1, Math.max(0, index + (forward ? 1 : -1)))
+        rows[next]?.focus()
       }
     }
     window.addEventListener('keydown', handleKey)
@@ -1896,7 +1914,7 @@ function App() {
             <p className="notify-hint">{t('panel.notifyHint')}</p>
           )}
 
-          <div className="region-list">
+          <div className="region-list" ref={regionListRef}>
             {visibleRegions.map((region) => {
               const visualState = visualStateOf(region.id)
               const level = regionLevels[region.id]
