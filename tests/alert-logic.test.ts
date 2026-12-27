@@ -20,7 +20,9 @@ import {
   hourCellsFromDay,
   isQuietHour,
   normalizeLocation,
+  normalizeMapMode,
   nextDensity,
+  nextMapMode,
   nextPalette,
   orderRaionTiles,
   raionBaseName,
@@ -33,7 +35,7 @@ import {
   type OfficialAlert,
   type ToastEvent,
 } from '../src/App'
-import { markerRadius, nearestRegionIds, pathCentroid } from '../src/map-utils'
+import { heatFill, markerRadius, nearestRegionIds, pathCentroid } from '../src/map-utils'
 
 function makeAlert(overrides: Partial<OfficialAlert> = {}): OfficialAlert {
   return {
@@ -571,5 +573,33 @@ describe('isQuietHour', () => {
 
   it('is not quiet at midday', () => {
     expect(isQuietHour(new Date(2026, 11, 27, 12, 0).getTime())).toBe(false)
+  })
+})
+
+describe('heatFill', () => {
+  it('maps the endpoints of the danger scale', () => {
+    expect(heatFill(0)).toBe('rgb(231,238,233)')
+    expect(heatFill(50)).toBe('rgb(244,185,66)')
+    expect(heatFill(100)).toBe('rgb(200,50,43)')
+  })
+
+  it('clamps out-of-range scores and interpolates between stops', () => {
+    expect(heatFill(150)).toBe(heatFill(100))
+    expect(heatFill(-30)).toBe(heatFill(0))
+    expect(heatFill(25)).toBe('rgb(238,212,150)')
+  })
+})
+
+describe('map mode helpers', () => {
+  it('falls back to fill for unknown stored modes', () => {
+    expect(normalizeMapMode('heat')).toBe('heat')
+    expect(normalizeMapMode('dots')).toBe('dots')
+    expect(normalizeMapMode('')).toBe('fill')
+  })
+
+  it('cycles the dot button back to plain fill from any mode', () => {
+    expect(nextMapMode('fill')).toBe('dots')
+    expect(nextMapMode('dots')).toBe('fill')
+    expect(nextMapMode('heat')).toBe('fill')
   })
 })

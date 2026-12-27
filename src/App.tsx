@@ -13,6 +13,7 @@ import {
   Download,
   Expand,
   FileSpreadsheet,
+  Flame,
   History,
   ImageDown,
   Keyboard,
@@ -743,6 +744,17 @@ type RaionIndex = {
   findRaionShape: (regionId: string, location: string) => RaionShape | null
 }
 
+export type MapMode = 'fill' | 'dots' | 'heat'
+
+export function normalizeMapMode(stored: string): MapMode {
+  return stored === 'dots' || stored === 'heat' ? stored : 'fill'
+}
+
+export function nextMapMode(mode: MapMode): MapMode {
+  if (mode === 'heat') return 'fill'
+  return mode === 'dots' ? 'fill' : 'dots'
+}
+
 export function buildRaionIndex(shapes: RaionShape[]): RaionIndex {
   const raionsByRegionId = new Map<string, RaionShape[]>()
   const raionByNormalName = new Map<string, RaionShape>()
@@ -1045,7 +1057,7 @@ function App() {
   const [copied, setCopied] = useState(false)
   const [linkCopied, setLinkCopied] = useState(false)
   const [mapFullscreen, setMapFullscreen] = useState(false)
-  const [mapMode, setMapMode] = useState<'fill' | 'dots'>(() => (readStored<string>('alert-map-map-mode', 'fill') === 'dots' ? 'dots' : 'fill'))
+  const [mapMode, setMapMode] = useState<MapMode>(() => normalizeMapMode(readStored<string>('alert-map-map-mode', 'fill')))
   const [compareIds, setCompareIds] = useState<string[]>(() => readStored<string[]>('alert-map-compare', []))
   const [timeZone, setTimeZone] = useState<'utc' | 'local'>(() => (readStored<string>('alert-map-timezone', 'utc') === 'local' ? 'local' : 'utc'))
   const [density, setDensity] = useState<DensityMode>(() => (readStored<string>('alert-map-density', 'comfort') === 'compact' ? 'compact' : 'comfort'))
@@ -2093,6 +2105,9 @@ function App() {
                 <button type="button" className={mapMode === 'fill' ? 'filter-active' : ''} aria-pressed={mapMode === 'fill'} onClick={() => setMapMode('fill')}>
                   <Layers size={14} /> {t('settings.mapFill')}
                 </button>
+                <button type="button" className={mapMode === 'heat' ? 'filter-active' : ''} aria-pressed={mapMode === 'heat'} onClick={() => setMapMode('heat')}>
+                  <Flame size={14} /> {t('settings.mapHeat')}
+                </button>
                 <button type="button" className={mapMode === 'dots' ? 'filter-active' : ''} aria-pressed={mapMode === 'dots'} onClick={() => setMapMode('dots')}>
                   <CircleDot size={14} /> {t('settings.mapDots')}
                 </button>
@@ -2296,11 +2311,20 @@ function App() {
               <button
                 type="button"
                 className={`dot-mode-toggle${mapMode === 'dots' ? ' filter-active' : ''}`}
-                onClick={() => setMapMode((current) => (current === 'dots' ? 'fill' : 'dots'))}
+                onClick={() => setMapMode(nextMapMode(mapMode))}
                 aria-pressed={mapMode === 'dots'}
                 title={t('map.dotsHint')}
               >
                 <CircleDot size={15} />
+              </button>
+              <button
+                type="button"
+                className={`dot-mode-toggle${mapMode === 'heat' ? ' filter-active' : ''}`}
+                onClick={() => setMapMode((current) => (current === 'heat' ? 'fill' : 'heat'))}
+                aria-pressed={mapMode === 'heat'}
+                title={t('map.heatHint')}
+              >
+                <Flame size={15} />
               </button>
               <button
                 type="button"
@@ -2396,16 +2420,17 @@ function App() {
           <div className={`map-holder${feedReady && !isFresh ? ' is-stale' : ''}`}>
             <UkraineMap
               regions={mapRegions}
-              statuses={replay ? replay.statuses : mapMode === 'dots' ? {} : statuses}
+              statuses={replay ? replay.statuses : mapMode === 'fill' ? statuses : {}}
               levels={replay ? replay.levels : regionLevels}
-              kinds={replay || mapMode === 'dots' ? {} : regionKinds}
+              kinds={replay || mapMode !== 'fill' ? {} : regionKinds}
               labels={replay ? replayLabels : regionLabels}
-              raionOverlays={replay || mapMode === 'dots' ? {} : raionOverlays}
+              raionOverlays={replay || mapMode !== 'fill' ? {} : raionOverlays}
               focusedRaionName={focusedRaion?.name ?? null}
               selectedId={selectedId}
               focusRequest={focusRequest}
-              pulse={replay || mapMode === 'dots' ? { token: pulse.token, items: [] } : pulse}
+              pulse={replay || mapMode !== 'fill' ? { token: pulse.token, items: [] } : pulse}
               dotMode={mapMode === 'dots' && !replay}
+              heatMode={mapMode === 'heat' && !replay}
               scores={dangerById}
               onSelect={setSelectedId}
               onFocusRegion={focusRegion}
@@ -2419,6 +2444,14 @@ function App() {
               </div>
             )}
           </div>
+
+          {mapMode === 'heat' && (
+            <div className="heat-legend" aria-label={t('map.heatHint')}>
+              <span>{t('map.heatLow')}</span>
+              <i className="heat-bar" />
+              <span>{t('map.heatHigh')}</span>
+            </div>
+          )}
 
           <div className="map-legend" aria-label={t('legend.aria')}>
             <span><i className="legend-dot legend-red" />{t('level.red')}</span>

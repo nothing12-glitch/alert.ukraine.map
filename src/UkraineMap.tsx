@@ -3,7 +3,7 @@ import type { CSSProperties, PointerEvent as ReactPointerEvent } from 'react'
 import { Minus, Plus, RotateCcw } from 'lucide-react'
 import { useI18n } from './i18n-context'
 import { cachedBand } from './outline-band'
-import { markerRadius, pathCentroid } from './map-utils'
+import { heatFill, markerRadius, pathCentroid } from './map-utils'
 import type { RaionOverlay } from './App'
 import type { AlertState, Pulse, ThreatKind, ThreatLevel } from './map-types'
 
@@ -22,6 +22,7 @@ type Props = {
   focusRequest: { regionId: string; token: number } | null
   pulse: Pulse
   dotMode: boolean
+  heatMode: boolean
   scores: Record<string, number>
   onSelect: (regionId: string | null) => void
   onFocusRegion: (regionId: string) => void
@@ -90,6 +91,7 @@ export default function UkraineMap({
   focusRequest,
   pulse,
   dotMode,
+  heatMode,
   scores,
   onSelect,
   onFocusRegion,
@@ -408,6 +410,14 @@ export default function UkraineMap({
           )
         })}
 
+
+        {heatMode && (
+          <g className="heat-layer" aria-hidden="true">
+            {regions.map((region) => (
+              <path key={`heat-${region.id}`} d={region.path} fill={heatFill(scores[region.id] ?? 0)} pointerEvents="none" />
+            ))}
+          </g>
+        )}
 
         {regions
           .filter((region) => statuses[region.id] === 'partial' && (raionOverlays[region.id] ? raionOverlays[region.id].unmatched : true))

@@ -96,3 +96,16 @@ function distance(a: { x: number; y: number }, b: { x: number; y: number }) {
   const dy = a.y - b.y
   return Math.sqrt(dx * dx + dy * dy)
 }
+
+// Теплова заливка: спокій → жовтий на середині шкали → гарячий червоний.
+export function heatFill(score: number): string {
+  const value = Math.min(100, Math.max(0, score))
+  const cold = [231, 238, 233]
+  const mid = [244, 185, 66]
+  const hot = [200, 50, 43]
+  const from = value <= 50 ? cold : mid
+  const to = value <= 50 ? mid : hot
+  const k = value <= 50 ? value / 50 : (value - 50) / 50
+  const rgb = from.map((channel, index) => Math.round(channel + (to[index] - channel) * k))
+  return `rgb(${rgb.join(',')})`
+}
