@@ -758,6 +758,9 @@ function App() {
   const [pulse, setPulse] = useState<Pulse>({ token: 0, items: [] })
   const [lastPollAt, setLastPollAt] = useState(() => Date.now())
   const [hourlySamples, setHourlySamples] = useState<HourlySample[]>(() => readStored<HourlySample[]>('alert-map-hourly', []))
+  const [regionHistory, setRegionHistory] = useState<Record<string, HourlySample[]>>(
+    () => readStored<Record<string, HourlySample[]>>('alert-map-region-hourly', {}),
+  )
   const [dayHistory, setDayHistory] = useState<DayBucket[]>(() => readStored<DayBucket[]>(dayHistoryKey, []))
   const [copied, setCopied] = useState(false)
   const [imageState, setImageState] = useState<'idle' | 'busy' | 'error'>('idle')
@@ -910,14 +913,34 @@ function App() {
 
     // Годинний графік будуємо з часу самого знімка: пропущена хвилина публікації має
     // лишити прогалину, а не виглядати як спокійне небо.
+    const sampleMinute = Math.floor(snapshotAt.getTime() / 60_000)
     setHourlySamples((current) => appendHourlySample(
       current,
-      { minute: Math.floor(snapshotAt.getTime() / 60_000), ...snapshotCounts(feedAlerts) },
+      { minute: sampleMinute, ...snapshotCounts(feedAlerts) },
     ))
     setDayHistory((current) => appendDayBucket(current, {
       minute: Math.floor(snapshotAt.getTime() / dayBucketMs),
       ...daySnapshot(feedAlerts),
     }))
+    // Той самий знімок дає й погодинну історію по кожній області: панель області
+    // показує власний спарклайн, а не лише загальнодержавний.
+    const perRegion = new Map<string, { active: number; red: number }>()
+    for (const alert of feedAlerts) {
+      const regionId = getAlertRegionId(alert)
+      if (!regionId) continue
+      const acc = perRegion.get(regionId) ?? { active: 0, red: 0 }
+      acc.active += 1
+      if (getAlertLevel(alert) === 'red') acc.red += 1
+      perRegion.set(regionId, acc)
+    }
+    setRegionHistory((current) => {
+      const next: Record<string, HourlySample[]> = {}
+      for (const region of regions) {
+        const counts = perRegion.get(region.id) ?? { active: 0, red: 0 }
+        next[region.id] = appendHourlySample(current[region.id] ?? [], { minute: sampleMinute, ...counts })
+      }
+      return next
+    })
   }, [notificationsEnabled])
 
   const refresh = useCallback(async () => {
@@ -959,6 +982,7 @@ function App() {
   useEffect(() => writeStored('alert-map-notify-sound', notifySound), [notifySound])
   useEffect(() => writeStored('alert-map-update-mode-v2', updateMode), [updateMode])
   useEffect(() => writeStored('alert-map-hourly', hourlySamples), [hourlySamples])
+  useEffect(() => writeStored('alert-map-region-hourly', regionHistory), [regionHistory])
   useEffect(() => writeStored(dayHistoryKey, dayHistory), [dayHistory])
 
   const typeFilteredAlerts = alerts.filter((alert) => {
@@ -1644,6 +1668,12 @@ function App() {
                         <span className="raion-chip raion-more">+{selectedRaions.length - 12}</span>
                       )}
                     </div>
+                  </div>
+                )}
+                {(regionHistory[selectedRegion.id]?.length ?? 0) > 1 && (
+                  <div className="region-spark-block" title={t('selected.sparkHint')}>
+                    <span className="raion-heading">{t('selected.spark')}</span>
+                    <HourlySparkline samples={regionHistory[selectedRegion.id]} lang={lang} />
                   </div>
                 )}
               </div>

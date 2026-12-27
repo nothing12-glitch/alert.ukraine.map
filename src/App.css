@@ -1228,6 +1228,14 @@
   border-top: 1px dashed #d5e0d9;
 }
 
+.region-spark-block {
+  display: grid;
+  gap: 6px;
+  margin-top: 4px;
+  padding-top: 6px;
+  border-top: 1px dashed #d5e0d9;
+}
+
 .raion-heading {
   color: #56685f;
   font-family: var(--mono);
@@ -1735,6 +1743,10 @@
 }
 
 :root[data-theme='dark'] .raion-block {
+  border-top-color: #2a3d36;
+}
+
+:root[data-theme='dark'] .region-spark-block {
   border-top-color: #2a3d36;
 }
 

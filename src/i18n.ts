@@ -358,6 +358,12 @@ const messages = {
     en: 'The region is shaded partially: only these districts are under alert',
     pl: 'Obwód jest częściowo zacieniowany: alarm tylko w tych rejonach',
   },
+  'selected.spark': { uk: 'Тривоги за останню годину', en: 'Alerts in the last hour', pl: 'Alarmy w ostatniej godzinie' },
+  'selected.sparkHint': {
+    uk: 'Стовпчики показують активні тривоги щохвилини за останню годину; жовтий — жовтий рівень небезпеки',
+    en: 'Bars show active alerts per minute over the last hour; yellow marks the yellow threat level',
+    pl: 'Słupki pokazują aktywne alarmy na minutę z ostatniej godziny; żółty oznacza żółty poziom zagrożenia',
+  },
   'selected.zoom': { uk: 'Наблизити область', en: 'Zoom to region', pl: 'Przybliż obwód' },
   'selected.copy': { uk: 'Копіювати зведення', en: 'Copy summary', pl: 'Kopiuj podsumowanie' },
   'selected.copied': { uk: 'Скопійовано', en: 'Copied', pl: 'Skopiowano' },
