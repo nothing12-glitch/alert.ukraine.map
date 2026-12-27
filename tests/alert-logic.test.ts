@@ -12,6 +12,7 @@ import {
   dayTotals,
   filterActivityEvents,
   kindTotals,
+  pushToast,
   radarPolygon,
   topRaions,
   trendDelta,
@@ -797,5 +798,21 @@ describe('trendDelta', () => {
   it('waits for a full window before reporting', () => {
     expect(trendDelta([sample(0, 4), sample(10, 9)])).toBeNull()
     expect(trendDelta([])).toBeNull()
+  })
+})
+
+describe('pushToast', () => {
+  it('keeps the newest toast first and caps the stack', () => {
+    let queue: number[] = []
+    queue = pushToast(queue, 1)
+    queue = pushToast(queue, 2)
+    queue = pushToast(queue, 3)
+    expect(queue).toEqual([3, 2, 1])
+    queue = pushToast(queue, 4)
+    expect(queue).toEqual([4, 3, 2])
+  })
+
+  it('honours a custom limit', () => {
+    expect(pushToast(['a'], 'b', 1)).toEqual(['b'])
   })
 })

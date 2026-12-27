@@ -633,6 +633,11 @@ export function trendDelta(samples: HourlySample[], windowMinutes = 30): AlertTr
   return { delta, direction: delta > 0 ? 'up' : delta < 0 ? 'down' : 'flat' }
 }
 
+// Черга тостів: найновіший зверху, старі витісняються за межу.
+export function pushToast<T>(queue: T[], item: T, limit = 3): T[] {
+  return [item, ...queue].slice(0, limit)
+}
+
 export function toggleCompare(ids: string[], id: string, limit = 3): string[] {
   if (ids.includes(id)) return ids.filter((current) => current !== id)
   return [...ids, id].slice(-limit)
@@ -1179,7 +1184,7 @@ function App() {
   const [palette, setPalette] = useState<PaletteMode>(() => (readStored<string>('alert-map-palette', 'default') === 'cb' ? 'cb' : 'default'))
   const [systemDark, setSystemDark] = useState(systemPrefersDark)
   const theme: Theme = themeMode === 'auto' ? (systemDark ? 'dark' : 'light') : themeMode
-  const [toast, setToast] = useState<{ id: string; events: ToastEvent[] } | null>(null)
+  const [toastQueue, setToastQueue] = useState<{ id: string; events: ToastEvent[] }[]>([])
   const [clearedAt, setClearedAt] = useState<Record<string, number>>({})
   const [pulse, setPulse] = useState<Pulse>({ token: 0, items: [] })
   const [lastPollAt, setLastPollAt] = useState(() => Date.now())
@@ -1349,10 +1354,10 @@ function App() {
   }, [selectedId, lang, theme, focusedRaion, typeFilter, regionFilter])
 
   useEffect(() => {
-    if (!toast) return
-    const timer = window.setTimeout(() => setToast(null), 9000)
+    if (!toastQueue.length) return
+    const timer = window.setTimeout(() => setToastQueue((current) => current.slice(0, -1)), 9000)
     return () => window.clearTimeout(timer)
-  }, [toast])
+  }, [toastQueue])
 
   // Тривалість тривог показуємо від часу джерела, тож перемальовуємо її періодично.
   useEffect(() => {
@@ -1391,7 +1396,7 @@ function App() {
 
       if (events.length) {
         setActivityHistory((current) => [...events, ...current].slice(0, 300))
-        if (!quietNow) setToast({ id: now, events: events.slice(0, 4) })
+        if (!quietNow) setToastQueue((current) => pushToast(current, { id: now, events: events.slice(0, 4) }))
       }
       const scopedThreats = favoritesOnly
         ? newAlerts.filter((alert) => {
@@ -1958,8 +1963,8 @@ function App() {
           return
         }
         // Toast поверх усього: перший Escape знімає його, а не вибір області.
-        if (toast) {
-          setToast(null)
+        if (toastQueue.length) {
+          setToastQueue([])
           return
         }
         if (mapFullscreen) {
@@ -2031,7 +2036,7 @@ function App() {
     }
     window.addEventListener('keydown', handleKey)
     return () => window.removeEventListener('keydown', handleKey)
-  }, [toast, mapFullscreen, shortcutsOpen, settingsOpen])
+  }, [toastQueue, mapFullscreen, shortcutsOpen, settingsOpen])
 
   const toggleNotifications = async () => {
     if (notificationsEnabled) {
@@ -2404,21 +2409,25 @@ function App() {
         {updatedAt ? t('a11y.summary', { active: activeCount, red: redCount, yellow: yellowCount }) : t('a11y.loading')}
       </p>
 
-      {toast && (
-        <div className="alert-toast" role="status" aria-live="polite">
-          <div className="toast-head">
-            <Zap size={15} />
-            <strong>{t(toast.events[0].action === 'new' ? 'toast.new' : 'toast.ended')}</strong>
-            <button type="button" className="toast-dismiss" onClick={() => setToast(null)} aria-label={t('toast.dismiss')}>×</button>
-          </div>
-          <ul>
-            {groupToastEvents(toast.events, displayAlertLocation).map(({ event, count }) => (
-              <li key={event.id}>
-                <i className={event.action === 'new' ? 'event-new' : 'event-ended'} />
-                <span>{displayAlertLocation(event.alert)} · {alertTypeLabel(lang, event.alert.type)}{count > 1 ? ` ×${count}` : ''}</span>
-              </li>
-            ))}
-          </ul>
+      {toastQueue.length > 0 && (
+        <div className="toast-stack" role="status" aria-live="polite">
+          {toastQueue.map((toast) => (
+            <div className="alert-toast" key={toast.id}>
+              <div className="toast-head">
+                <Zap size={15} />
+                <strong>{t(toast.events[0].action === 'new' ? 'toast.new' : 'toast.ended')}</strong>
+                <button type="button" className="toast-dismiss" onClick={() => setToastQueue((current) => current.filter((item) => item.id !== toast.id))} aria-label={t('toast.dismiss')}>×</button>
+              </div>
+              <ul>
+                {groupToastEvents(toast.events, displayAlertLocation).map(({ event, count }) => (
+                  <li key={event.id}>
+                    <i className={event.action === 'new' ? 'event-new' : 'event-ended'} />
+                    <span>{displayAlertLocation(event.alert)} · {alertTypeLabel(lang, event.alert.type)}{count > 1 ? ` ×${count}` : ''}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ))}
         </div>
       )}
 
