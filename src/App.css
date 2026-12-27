@@ -2991,6 +2991,49 @@
   list-style: none;
 }
 
+.top-raions {
+  display: grid;
+  gap: 4px;
+  margin: 6px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.top-raions button {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 5px 8px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--ink);
+  cursor: pointer;
+  font-size: 12px;
+  text-align: left;
+}
+.top-raions button:disabled {
+  cursor: default;
+  color: var(--muted);
+}
+.top-raions button:not(:disabled):hover {
+  border-color: var(--teal);
+}
+.top-raion-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.top-raions b {
+  font-family: var(--mono);
+  color: var(--alert);
+}
+:root[data-theme='dark'] .top-raions button {
+  border-color: #2a3b33;
+}
+
 .day-ranking button {
   display: grid;
   grid-template-columns: 18px minmax(90px, 1.1fr) minmax(60px, 2fr) auto;

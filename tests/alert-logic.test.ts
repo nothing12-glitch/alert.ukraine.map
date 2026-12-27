@@ -13,6 +13,7 @@ import {
   filterActivityEvents,
   kindTotals,
   radarPolygon,
+  topRaions,
   toggleCompare,
   getAlertLevel,
   getAlertScope,
@@ -742,5 +743,30 @@ describe('week table helpers', () => {
   it('picks the first worst day', () => {
     expect(worstDayIndex([5, 12, 12, 3])).toBe(1)
     expect(weekShares([10, 0])).toEqual([100, 0])
+  })
+})
+
+describe('topRaions', () => {
+  it('ranks raions by active alert count', () => {
+    const list = topRaions([
+      makeAlert({ location: 'Лубни район' }),
+      makeAlert({ location: 'Лубни територіальна громада' }),
+      makeAlert({ location: 'Глобине', region: 'Полтавська область' }),
+    ])
+    expect(list.length).toBe(2)
+    expect(list[0].count).toBe(2)
+  })
+
+  it('caps the list at the limit and ignores empty locations', () => {
+    const alerts = Array.from({ length: 8 }, (_, index) => makeAlert({ location: `Район ${index}` }))
+    alerts.push(makeAlert({ location: '   ' }))
+    const list = topRaions(alerts, 5)
+    expect(list.length).toBe(5)
+    expect(list.every((entry) => entry.count === 1)).toBe(true)
+  })
+
+  it('carries the region id for navigation', () => {
+    const [entry] = topRaions([makeAlert({ location: 'Лубни' })])
+    expect(entry.regionId).toBe('poltava')
   })
 })

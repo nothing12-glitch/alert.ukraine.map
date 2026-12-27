@@ -159,6 +159,8 @@ const messages = {
   'week.colShare': { uk: 'Частка', en: 'Share', pl: 'Udział' },
   'week.colRed': { uk: 'Червоний', en: 'Red', pl: 'Czerwony' },
   'week.worst': { uk: 'Найгірший день тижня — {day}', en: 'The worst day of the week is {day}', pl: 'Najgorszy dzień tygodnia to {day}' },
+  'day.topRaions': { uk: 'Райони-лідери зараз', en: 'Top raions right now', pl: 'Rejony liderzy teraz' },
+  'day.topRaionsHint': { uk: 'Райони з найбільшою кількістю активних тривог', en: 'Raions with the most active alerts', pl: 'Rejony z największą liczbą aktywnych alarmów' },
   'radar.title': { uk: 'Профіль загроз', en: 'Threat profile', pl: 'Profil zagrożeń' },
   'radar.hint': { uk: 'Активні тривоги просто зараз за видами', en: 'Currently active alerts by threat kind', pl: 'Aktywne alarmy teraz według rodzaju' },
   'radar.aria': { uk: 'Радар загроз: {kinds}', en: 'Threat radar: {kinds}', pl: 'Radar zagrożeń: {kinds}' },

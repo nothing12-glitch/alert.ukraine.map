@@ -673,6 +673,22 @@ export function worstDayIndex(values: number[]): number {
   return peak > 0 ? values.indexOf(peak) : -1
 }
 
+// Рейтинг районів за кількістю активних тривог: назви нормалізуємо до основи,
+// щоб «X район» і «X громада» не розпадалися на дві позиції.
+export function topRaions(alerts: OfficialAlert[], limit = 5): { name: string; count: number; regionId: string | undefined }[] {
+  const counts = new Map<string, { name: string; count: number; regionId: string | undefined }>()
+  for (const alert of alerts) {
+    const key = raionBaseName(normalizeLocation(alert.location))
+    if (!key) continue
+    const found = counts.get(key)
+    if (found) found.count += 1
+    else counts.set(key, { name: alert.location.trim(), count: 1, regionId: getAlertRegionId(alert) })
+  }
+  return [...counts.values()]
+    .sort((left, right) => right.count - left.count || left.name.localeCompare(right.name, 'uk'))
+    .slice(0, limit)
+}
+
 export type ActivityLogFilter = 'all' | 'new' | 'ended'
 
 const logFilterKeys: Record<ActivityLogFilter, MessageKey> = {
@@ -1461,6 +1477,7 @@ function App() {
     return true
   })
   const summaries = updatedAt ? summarizeRegions(typeFilteredAlerts) : {}
+  const topRaionList = useMemo(() => topRaions(typeFilteredAlerts, 5), [typeFilteredAlerts])
   const statuses = Object.fromEntries(
     regions.map((region): [string, AlertState] => {
       if (!updatedAt) return [region.id, 'unknown']
@@ -3261,6 +3278,30 @@ function App() {
             </div>
           )
         })()}
+
+        <div className="week-head">
+          <span className="eyebrow">{t('day.topRaions')}</span>
+          <span className="day-meta">{t('day.topRaionsHint')}</span>
+        </div>
+        {topRaionList.length ? (
+          <ol className="top-raions">
+            {topRaionList.map((raion) => (
+              <li key={raion.name}>
+                <button
+                  type="button"
+                  disabled={!raion.regionId}
+                  onClick={() => raion.regionId && focusRegion(raion.regionId)}
+                  title={raion.regionId ? t('compare.open', { region: raion.name }) : undefined}
+                >
+                  <span className="top-raion-name">{raion.name}</span>
+                  <b>{raion.count}</b>
+                </button>
+              </li>
+            ))}
+          </ol>
+        ) : (
+          <p className="empty-results">{t('panel.logNoMatches')}</p>
+        )}
       </details>
 
       <div className="print-only" aria-hidden="true">
