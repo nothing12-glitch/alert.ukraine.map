@@ -8,6 +8,7 @@ import {
   dangerTierClass,
   dayTotals,
   filterActivityEvents,
+  toggleCompare,
   getAlertLevel,
   getAlertScope,
   groupHistoryByDay,
@@ -471,6 +472,18 @@ describe('alertSessions', () => {
     expect(bucketClock(0)).toBe('00:00')
     expect(bucketClock(13)).toBe('01:05')
     expect(bucketClock(287)).toBe('23:55')
+  })
+})
+
+describe('toggleCompare', () => {
+  it('adds a region and removes it when toggled again', () => {
+    const added = toggleCompare([], 'sumy')
+    expect(added).toEqual(['sumy'])
+    expect(toggleCompare(added, 'sumy')).toEqual([])
+  })
+
+  it('drops the oldest region beyond the limit', () => {
+    expect(toggleCompare(['a', 'b', 'c'], 'd')).toEqual(['b', 'c', 'd'])
   })
 })
 

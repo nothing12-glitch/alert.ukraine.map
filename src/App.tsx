@@ -26,6 +26,7 @@ import {
   Search,
   Settings,
   ShieldAlert,
+  Scale,
   Star,
   Sun,
   Wifi,
@@ -510,6 +511,12 @@ export function orderRaionTiles(tiles: RaionTile[]) {
     .sort((a, b) => rank(a.level) - rank(b.level) || a.name.localeCompare(b.name, 'uk'))
 }
 
+// Режим порівняння: додає або прибирає область, найстаріша випадає за межі ліміту.
+export function toggleCompare(ids: string[], id: string, limit = 3): string[] {
+  if (ids.includes(id)) return ids.filter((current) => current !== id)
+  return [...ids, id].slice(-limit)
+}
+
 // Сума кошиків активних областей; множник 5 — це хвилини на один кошик.
 export function dayTotals(buckets: DayBucket[]) {
   let active = 0
@@ -977,6 +984,7 @@ function App() {
   const [linkCopied, setLinkCopied] = useState(false)
   const [mapFullscreen, setMapFullscreen] = useState(false)
   const [mapMode, setMapMode] = useState<'fill' | 'dots'>(() => (readStored<string>('alert-map-map-mode', 'fill') === 'dots' ? 'dots' : 'fill'))
+  const [compareIds, setCompareIds] = useState<string[]>(() => readStored<string[]>('alert-map-compare', []))
   const [replayMinute, setReplayMinute] = useState<number | null>(null)
   const [historyExpanded, setHistoryExpanded] = useState(false)
   const [logFilter, setLogFilter] = useState<ActivityLogFilter>('all')
@@ -1249,6 +1257,7 @@ function App() {
   useEffect(() => writeStored(dayHistoryKey, dayHistory), [dayHistory])
   useEffect(() => writeStored('alert-map-week-totals', weekTotals), [weekTotals])
   useEffect(() => writeStored('alert-map-map-mode', mapMode), [mapMode])
+  useEffect(() => writeStored('alert-map-compare', compareIds), [compareIds])
   useEffect(() => {
     if (!dayHistory.length) return
     const day = utcDayOf(new Date(dayHistory[dayHistory.length - 1].minute * dayBucketMs))
@@ -1573,6 +1582,19 @@ function App() {
     () => buildDayStats(dayHistory, regions.map((region) => region.id), currentDayMinute),
     [dayHistory, currentDayMinute],
   )
+  const compareRows = useMemo(() => compareIds.flatMap((id) => {
+    const region = regions.find((item) => item.id === id)
+    if (!region) return []
+    return [{
+      id,
+      title: regionTitle(lang, region.id, region.title),
+      state: clearedIds.has(id) ? 'cleared' : statuses[id] ?? 'unknown',
+      level: regionLevels[id] ?? null,
+      danger: dangerById[id] ?? 0,
+      todayMinutes: dayStats.minutes[id] ?? 0,
+      raions: summaries[id]?.raions.length ?? 0,
+    }]
+  }), [compareIds, lang, clearedIds, statuses, regionLevels, dangerById, dayStats, summaries])
   const dayRanking = useMemo(() => Object.entries(dayStats.minutes)
     .map(([id, minutes]) => ({ id, minutes, red: dayStats.redById[id] ?? 0 }))
     .filter((item) => item.minutes > 0)
@@ -2465,6 +2487,15 @@ function App() {
                 >
                   <Star size={16} fill={favorites.includes(selectedRegion.id) ? 'currentColor' : 'none'} />
                 </button>
+                <button
+                  type="button"
+                  className={`selected-action${compareIds.includes(selectedRegion.id) ? ' is-copied' : ''}`}
+                  onClick={() => setCompareIds((current) => toggleCompare(current, selectedRegion.id))}
+                  aria-label={compareIds.includes(selectedRegion.id) ? t('compare.remove') : t('compare.add')}
+                  title={compareIds.includes(selectedRegion.id) ? t('compare.remove') : t('compare.add')}
+                >
+                  <Scale size={15} />
+                </button>
                 <button type="button" className="clear-selection" onClick={() => setSelectedId(null)} aria-label={t('selected.clear')}>×</button>
               </div>
             </div>
@@ -2669,6 +2700,28 @@ function App() {
             })}
             {visibleRegions.length === 0 && <p className="empty-results">{t('panel.empty')}</p>}
           </div>
+
+          {compareRows.length > 0 && (
+            <div className="compare-card" role="group" aria-label={t('compare.title')}>
+              <div className="compare-head">
+                <Scale size={13} />
+                <span className="raion-heading">{t('compare.title')}</span>
+                <button type="button" className="compare-clear" onClick={() => setCompareIds([])}>{t('compare.clear')}</button>
+              </div>
+              {compareRows.map((row) => (
+                <div className="compare-row" key={row.id}>
+                  <button type="button" className="compare-name" onClick={() => focusRegion(row.id)} title={t('compare.open', { region: row.title })}>
+                    <i className={`row-marker state-${row.state}${row.level ? ` level-${row.level}` : ''}`} />
+                    <span>{row.title}</span>
+                  </button>
+                  <b className={`danger-chip ${dangerTierClass(row.danger)}`} title={t('compare.danger')}>{row.danger}</b>
+                  <span className="compare-minutes" title={t('compare.today')}>{formatMinutes(lang, row.todayMinutes)}</span>
+                  <span className="compare-raions" title={t('compare.raions')}>{row.raions}</span>
+                  <button type="button" className="compare-remove" onClick={() => setCompareIds((current) => toggleCompare(current, row.id))} aria-label={t('compare.remove')}>×</button>
+                </div>
+              ))}
+            </div>
+          )}
 
           <div className="region-panel-footer">
             <a href={sourceUrl} target="_blank" rel="noreferrer" className="source-link">

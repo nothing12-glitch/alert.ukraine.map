@@ -3242,3 +3242,98 @@
 :root[data-theme='dark'] .session-list li {
   background: #26331f;
 }
+
+.compare-card {
+  display: grid;
+  gap: 4px;
+  margin: 8px 10px 0;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 8px;
+  background: var(--canvas);
+}
+
+.compare-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--teal);
+}
+
+.compare-head .raion-heading {
+  flex: 1;
+}
+
+.compare-clear {
+  border: 0;
+  background: none;
+  color: var(--muted);
+  font: inherit;
+  font-size: 9px;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.compare-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto auto 18px;
+  align-items: center;
+  gap: 5px;
+  font-size: 10px;
+}
+
+.compare-name {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  padding: 0;
+  cursor: pointer;
+  text-align: left;
+}
+
+.compare-name span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.compare-name:hover span {
+  text-decoration: underline;
+}
+
+.compare-minutes {
+  font-family: var(--mono);
+  font-size: 9px;
+  color: var(--ink);
+  white-space: nowrap;
+}
+
+.compare-raions {
+  font-family: var(--mono);
+  font-size: 9px;
+  color: var(--muted);
+}
+
+.compare-remove {
+  border: 0;
+  background: none;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.compare-remove:hover {
+  color: var(--map-active);
+}
+
+@media print {
+  .compare-card {
+    display: none;
+  }
+}
