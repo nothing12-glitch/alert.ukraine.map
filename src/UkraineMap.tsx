@@ -106,6 +106,7 @@ export default function UkraineMap({
   const stageRef = useRef<HTMLDivElement>(null)
   const svgRef = useRef<SVGSVGElement>(null)
   const zoomLabelRef = useRef<HTMLSpanElement>(null)
+  const minimapRef = useRef<SVGRectElement>(null)
   const viewportRef = useRef<Viewport>(base)
   const frameRef = useRef(0)
   const pathRefs = useRef<Record<string, SVGPathElement | null>>({})
@@ -179,6 +180,13 @@ export default function UkraineMap({
       svg.style.setProperty('--zoom-scale', String(next.width / base.width))
     }
     if (zoomLabelRef.current) zoomLabelRef.current.textContent = `${Math.round((base.width / next.width) * 100)}%`
+    const minimapRect = minimapRef.current
+    if (minimapRect) {
+      minimapRect.setAttribute('x', String(next.x))
+      minimapRect.setAttribute('y', String(next.y))
+      minimapRect.setAttribute('width', String(next.width))
+      minimapRect.setAttribute('height', String(next.height))
+    }
   }, [base])
 
   // React-стан оновлюється лише коли жест завершився: під час анімації патерн-штри-
@@ -524,6 +532,22 @@ export default function UkraineMap({
       </div>
 
       <div className="map-stamp"><span>UA</span><span>48° 23′ N<br />31° 10′ E</span></div>
+
+      <div className="minimap" aria-hidden="true">
+        <svg viewBox={`${base.x} ${base.y} ${base.width} ${base.height}`} preserveAspectRatio="xMidYMid meet">
+          {regions.map((region) => (
+            <path key={`mini-${region.id}`} d={region.path} className="minimap-shape" />
+          ))}
+          <rect
+            ref={minimapRef}
+            className="minimap-view"
+            x={viewport.x}
+            y={viewport.y}
+            width={viewport.width}
+            height={viewport.height}
+          />
+        </svg>
+      </div>
     </div>
   )
 }

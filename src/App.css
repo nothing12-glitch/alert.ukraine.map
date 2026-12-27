@@ -918,6 +918,40 @@
   font-weight: 700;
 }
 
+.minimap {
+  position: absolute;
+  bottom: 14px;
+  left: 15px;
+  width: 96px;
+  padding: 4px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--canvas) 82%, transparent);
+  pointer-events: none;
+}
+.minimap svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.minimap-shape {
+  fill: none;
+  stroke: var(--muted);
+  stroke-width: 4;
+  opacity: 0.55;
+}
+.minimap-view {
+  fill: color-mix(in srgb, var(--teal) 14%, transparent);
+  stroke: var(--teal);
+  stroke-width: 9;
+}
+:root[data-theme='dark'] .minimap {
+  background: rgba(14, 23, 20, 0.75);
+}
+@media (max-width: 720px), print {
+  .minimap { display: none; }
+}
+
 .heat-layer path {
   stroke: none;
 }
