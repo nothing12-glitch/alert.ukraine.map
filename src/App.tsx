@@ -917,6 +917,8 @@ type RaionIndex = {
 
 export type MapMode = 'fill' | 'dots' | 'heat'
 
+export const mapModeKeys: Record<MapMode, MessageKey> = { fill: 'settings.mapFill', dots: 'settings.mapDots', heat: 'settings.mapHeat' }
+
 export function normalizeMapMode(stored: string): MapMode {
   return stored === 'dots' || stored === 'heat' ? stored : 'fill'
 }
@@ -2324,6 +2326,7 @@ function App() {
           <span className={`connection-dot connection-${connection === 'error' || !isFresh ? 'error' : connection}`} />
           {isOffline && <WifiOff size={13} />}
           <span>{isOffline ? t('pwa.offline') : !isFresh ? t('conn.stale') : connection === 'live' ? t('conn.polling') : connection === 'error' ? t('conn.offline') : t('conn.connecting')}</span>
+          {isFresh && updatedAt && <span className="conn-stamp">· {updatedAt.toISOString().slice(11, 16)} UTC</span>}
           <span className="topbar-clock" aria-hidden="true">{zoneClockSeconds(clockAt, clockOffset)} <small>{tzSuffix}</small></span>
         </div>
       </header>
@@ -2738,29 +2741,20 @@ function App() {
               <h2 id="map-heading">{t('map.title')}</h2>
             </div>
             <div className="map-count">
-              <MapPinned size={16} /><span>{t('regions.count', { count: regions.length, regions: regionWord(lang, regions.length) })}</span>
-              <button
-                type="button"
-                className={`dot-mode-toggle${mapMode === 'dots' ? ' filter-active' : ''}`}
-                onClick={() => setMapMode(nextMapMode(mapMode))}
-                aria-pressed={mapMode === 'dots'}
-                disabled={Boolean(replay)}
-                title={replay ? t('map.modeReplayLocked') : t('map.dotsHint')}
-              >
-                <CircleDot size={15} />
-                <span className="toggle-label">{t('settings.mapDots')}</span>
-              </button>
-              <button
-                type="button"
-                className={`dot-mode-toggle${mapMode === 'heat' ? ' filter-active' : ''}`}
-                onClick={() => setMapMode((current) => (current === 'heat' ? 'fill' : 'heat'))}
-                aria-pressed={mapMode === 'heat'}
-                disabled={Boolean(replay)}
-                title={replay ? t('map.modeReplayLocked') : t('map.heatHint')}
-              >
-                <Flame size={15} />
-                <span className="toggle-label">{t('settings.mapHeat')}</span>
-              </button>
+              <MapPinned size={16} /><span>{t('regions.count', { count: regions.length, regions: regionWord(lang, regions.length) })} · {t('map.alertsCount', { count: activeCount })}</span>
+              {(['fill', 'dots', 'heat'] as MapMode[]).map((mode) => (
+                <button
+                  key={mode}
+                  type="button"
+                  className={`map-mode-chip${mapMode === mode ? ' filter-active' : ''}`}
+                  onClick={() => setMapMode(mode)}
+                  aria-pressed={mapMode === mode}
+                  disabled={Boolean(replay)}
+                  title={replay ? t('map.modeReplayLocked') : t(mapModeKeys[mode])}
+                >
+                  {t(mapModeKeys[mode])}
+                </button>
+              ))}
               <button
                 type="button"
                 className={`expand-map${mapFullscreen ? ' filter-active' : ''}`}
@@ -2770,6 +2764,7 @@ function App() {
                 title={mapFullscreen ? t('map.exitFull') : t('map.enterFull')}
               >
                 <Expand size={15} />
+                <span className="toggle-label">{mapFullscreen ? t('map.collapse') : t('map.expand')}</span>
               </button>
             </div>
           </div>
@@ -2900,13 +2895,14 @@ function App() {
             <div className="selected-region" aria-live="polite">
               <div className={`selected-indicator state-${visualStateOf(selectedRegion.id)}${regionLevels[selectedRegion.id] ? ` level-${regionLevels[selectedRegion.id]}` : ''}${regionKinds[selectedRegion.id] ? ` kind-${regionKinds[selectedRegion.id]}` : ''}`} />
               <div className="selected-region-copy">
-                <strong>
-                  {displayTitle(selectedRegion)}
-                  {dangerById[selectedRegion.id] > 0 && (
+                <strong>{displayTitle(selectedRegion)}</strong>
+                <span className={`selected-level${regionLevels[selectedRegion.id] ? ` level-${regionLevels[selectedRegion.id]}` : ''}`}>{regionLabels[selectedRegion.id]}</span>
+                {dangerById[selectedRegion.id] > 0 && (
+                  <span className="danger-row">
+                    <em>{t('selected.dangerLabel')}</em>
                     <span className={`danger-chip ${dangerTierClass(dangerById[selectedRegion.id])}`} title={t('panel.dangerHint')}>{dangerById[selectedRegion.id]}</span>
-                  )}
-                </strong>
-                <span>{regionLabels[selectedRegion.id]}</span>
+                  </span>
+                )}
                 {(ageById[selectedRegion.id] ?? 0) >= 1 && (
                   <span className="selected-age" title={t('selected.ongoingHint')}>
                     <Clock3 size={11} /> {t('selected.ongoing', { duration: formatMinutes(lang, ageById[selectedRegion.id]) })}
@@ -3049,16 +3045,14 @@ function App() {
                 >
                   <Star size={16} fill={favorites.includes(selectedRegion.id) ? 'currentColor' : 'none'} />
                 </button>
-                {favorites.includes(selectedRegion.id) && (
-                  <input
-                    className="fav-note-input"
-                    value={favNotes[selectedRegion.id] ?? ''}
-                    onChange={(event) => setNote(selectedRegion.id, event.target.value)}
-                    placeholder={t('fav.note')}
-                    aria-label={t('fav.note')}
-                    maxLength={80}
-                  />
-                )}
+                <input
+                  className="fav-note-input"
+                  value={favNotes[selectedRegion.id] ?? ''}
+                  onChange={(event) => setNote(selectedRegion.id, event.target.value)}
+                  placeholder={t('fav.note')}
+                  aria-label={t('fav.note')}
+                  maxLength={80}
+                />
                 <button
                   type="button"
                   className={`selected-action${compareIds.includes(selectedRegion.id) ? ' is-copied' : ''}`}
@@ -3073,6 +3067,12 @@ function App() {
             </div>
             ) : (
               <p className="rail-empty">{t('rail.empty')}</p>
+            )}
+            {selectedRegion && trend && (
+              <div className="rail-trend" title={t(trendKeys[trend.direction], { n: Math.abs(trend.delta) })}>
+                <span>{t('rail.trendLabel')}</span>
+                <strong className={`trend-${trend.direction}`}>{trend.direction === 'up' ? '↑' : trend.direction === 'down' ? '↓' : '→'}{trend.delta !== 0 && Math.abs(trend.delta)}</strong>
+              </div>
             )}
           </div>
 
@@ -3093,6 +3093,7 @@ function App() {
                     >
                       <span className="top-raion-name">{raion.name}</span>
                       <b>{raion.count}</b>
+                      <i className="top-raion-bar" style={{ width: `${Math.round((raion.count / Math.max(1, topRaionList[0]?.count ?? 1)) * 100)}%` }} />
                     </button>
                   </li>
                 ))}
@@ -3127,6 +3128,7 @@ function App() {
               aria-label={t('panel.search')}
               aria-keyshortcuts="/"
             />
+            {!search && <kbd className="search-kbd" aria-hidden="true">/</kbd>}
             {search && (
               <button type="button" className="search-clear" onClick={() => setSearch('')} aria-label={t('panel.clearSearch')}>
                 ×
@@ -3277,6 +3279,7 @@ function App() {
             <p className="notify-hint">{t('panel.notifyHint')}</p>
           )}
 
+          <div className="region-count"><span>{t('panel.countLine', { visible: visibleRegions.length, total: regions.length })}</span></div>
           <div className="region-list" ref={regionListRef}>
             {visibleRegions.map((region) => {
               const visualState = visualStateOf(region.id)
@@ -3424,17 +3427,22 @@ function App() {
         <div className="week-head">
           <span className="eyebrow">{t('week.title')}</span>
           <span className="day-meta">{t('week.hint')}</span>
+          <span className="week-days-meta">{t('week.daysUtc')}</span>
         </div>
         <div className="week-chart" role="img" aria-label={t('week.aria')}>
-          {weekBars.map((bar) => (
+          {(() => {
+            const worstIdx = worstDayIndex(weekBars.map((item) => item.active))
+            return weekBars.map((bar, barIndex) => (
             <div key={bar.day} className="week-col" title={`${bar.day} · ${formatMinutes(lang, bar.active * 5)} · ${formatMinutes(lang, bar.red * 5)}`}>
               <span className="week-bar">
                 <i className="week-red" style={{ height: `${bar.redPercent}%` }} />
                 <i className="week-yellow" style={{ height: `${bar.yellowPercent}%` }} />
               </span>
               <span className="week-label">{bar.label}</span>
+              {barIndex === worstIdx && <span className="week-worst">{t('week.worstTag')}</span>}
             </div>
-          ))}
+            ))
+          })()}
         </div>
 
         {(() => {
@@ -3662,11 +3670,14 @@ function App() {
 
 
       <footer className="app-footer">
+        <p className="footer-source">{t('footer.source', { time: updatedAt ? `${updatedAt.toISOString().slice(11, 16)} UTC` : '—' })}</p>
         <p>{t('footer.disclaimer')}</p>
         <span>
           {t('footer.borders')} <a href="https://mapsvg.com/maps/ukraine" target="_blank" rel="noreferrer">MapSVG</a> · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noreferrer">CC BY 4.0</a>
           {feedSource && <> · {t('footer.data')} <a href={sourceUrl} target="_blank" rel="noreferrer">{t('footer.alarmSource')}</a></>}
           {' · '}<a href={`${import.meta.env.BASE_URL}widget.html`}>{t('footer.widget')}</a>
+          {' · '}<a href="https://raw.githubusercontent.com/nothing12-glitch/alert.ukraine.map/feed/alerts.json" target="_blank" rel="noreferrer">API</a>
+          {' · '}<span className="footer-pwa">PWA</span>
         </span>
       </footer>
     </main>
