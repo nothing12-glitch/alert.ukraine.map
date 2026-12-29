@@ -4099,3 +4099,76 @@
     grid-column: auto;
   }
 }
+
+/* ===== Масштаб під макет: ширший контейнер, компактніша шапка, більші метрики ===== */
+.app-shell {
+  width: min(1880px, 100%);
+  padding: 0 34px;
+}
+
+.alert-banner {
+  min-height: 64px;
+  margin-top: 14px;
+  padding: 12px 18px;
+  gap: 12px;
+}
+
+.banner-copy h1 {
+  margin-top: 3px;
+  font-size: 16px;
+}
+
+.banner-icon {
+  width: 40px;
+  height: 40px;
+}
+
+.channel-panel {
+  margin-top: 8px;
+}
+
+.change-ticker {
+  min-height: 36px;
+  margin-top: 8px;
+}
+
+.workspace {
+  gap: 18px;
+  padding: 16px 0 28px;
+}
+
+.metric-strip {
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+}
+
+.metric-strip div {
+  min-height: 78px;
+  padding: 8px 14px;
+}
+
+.metric-strip strong {
+  font-size: 22px;
+}
+
+.metric-strip span {
+  font-size: 9px;
+}
+
+.section-heading,
+.region-panel-heading {
+  margin-bottom: 12px;
+}
+
+.section-heading h2,
+.region-panel-heading h2 {
+  margin-top: 2px;
+  font-size: 17px;
+}
+
+.bottom-band {
+  margin: 2px 0 24px;
+}
+
+@media (max-width: 1050px) {
+  .app-shell { padding: 0 26px; }
+}
