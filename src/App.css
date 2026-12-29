@@ -4551,3 +4551,98 @@
   color: var(--teal);
   font-weight: 600;
 }
+
+/* ===== Фінальний шліф під макет ===== */
+
+/* Бренд: монохромний верхній регістер, як у макеті */
+.brand-copy strong {
+  font-family: var(--mono);
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.brand-copy span {
+  margin-top: 5px;
+  font-size: 9px;
+  letter-spacing: 0.28em;
+}
+
+.brand-mark {
+  border-radius: 10px;
+}
+
+/* Метрики: велике число, сьогодні — менше */
+.metric-strip strong { font-size: 29px; font-weight: 600; }
+.metric-today strong { font-size: 20px; }
+
+/* Рядки регіонів: назва вгорі, тривалість окремим рядком знизу */
+.region-row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
+  grid-template-rows: auto auto;
+  column-gap: 8px;
+  min-height: 48px;
+  padding-block: 5px;
+  align-items: center;
+}
+
+.row-marker { grid-column: 1; grid-row: 1 / 3; }
+.row-name { grid-column: 2; grid-row: 1; font-size: 12.5px; }
+
+.row-status {
+  grid-column: 2;
+  grid-row: 2;
+  color: var(--muted);
+  font-family: var(--mono);
+  font-size: 9px;
+}
+
+.row-spark { grid-column: 3; grid-row: 1 / 3; }
+.region-row .danger-chip { grid-column: 4; grid-row: 1; }
+.row-arrow { grid-column: 4; grid-row: 2; justify-self: end; }
+
+/* Фільтри і сортування: круглі чіпи-пілюлі, активний —solid teal */
+.region-filters button {
+  min-height: 25px;
+  padding: 3px 10px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  color: #647169;
+  background: #eef3ef;
+  font-family: var(--mono);
+  font-size: 9px;
+  letter-spacing: 0.04em;
+}
+
+.region-filters button:hover {
+  border-color: #9eb4a8;
+}
+
+.region-filters button.filter-active {
+  border-color: var(--teal);
+  color: #f1fff8;
+  background: var(--teal);
+}
+
+.region-filters button.filter-active span {
+  color: #f1fff8;
+}
+
+:root[data-theme='dark'] .region-filters button {
+  color: #9fb3a8;
+  background: #14211c;
+}
+
+:root[data-theme='dark'] .region-filters button.filter-active {
+  color: #0e1714;
+  background: var(--teal);
+}
+
+:root[data-theme='dark'] .region-filters button.filter-active span {
+  color: #0e1714;
+}
+
+/* Диждест: 26px, як у макеті */
+.digest-value { font-size: 26px; }
