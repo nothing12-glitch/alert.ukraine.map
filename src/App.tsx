@@ -1916,7 +1916,7 @@ function App() {
       ? t('digest.flat')
       : digest.percent === null
         ? `${digest.delta > 0 ? '+' : '-'}${formatMinutes(lang, Math.abs(digest.delta))}`
-        : t(digest.delta > 0 ? 'digest.up' : 'digest.down', { n: digest.percent })
+        : t(digest.delta > 0 ? 'digest.up' : 'digest.down', { n: Math.abs(digest.percent) })
   const compareRows = useMemo(() => compareIds.flatMap((id) => {
     const region = regions.find((item) => item.id === id)
     if (!region) return []
@@ -2379,6 +2379,7 @@ function App() {
             </div>
             <div className="settings-group">
               <span className="raion-heading">{t('settings.theme')}</span>
+              <p className="settings-hint">{t('settings.themeHint')}</p>
               <div className="settings-row">
                 {(['auto', 'light', 'dark'] as const).map((mode) => (
                   <button key={mode} type="button" className={themeMode === mode ? 'filter-active' : ''} aria-pressed={themeMode === mode} onClick={() => setThemeMode(mode)}>
@@ -2390,6 +2391,7 @@ function App() {
             </div>
             <div className="settings-group">
               <span className="raion-heading">{t('settings.map')}</span>
+              <p className="settings-hint">{t('settings.mapHint')}</p>
               <div className="settings-row">
                 <button type="button" className={mapMode === 'fill' ? 'filter-active' : ''} aria-pressed={mapMode === 'fill'} onClick={() => setMapMode('fill')}>
                   <Layers size={14} /> {t('settings.mapFill')}
@@ -2413,6 +2415,7 @@ function App() {
             </div>
             <div className="settings-group">
               <span className="raion-heading">{t('settings.updates')}</span>
+              <p className="settings-hint">{t('settings.updatesHint')}</p>
               <div className="settings-row">
                 <button type="button" className={updateMode === 'poll' ? 'filter-active' : ''} aria-pressed={updateMode === 'poll'} onClick={() => setUpdateMode('poll')}>
                   <RefreshCw size={14} /> {t('mode.poll')}
@@ -2424,6 +2427,7 @@ function App() {
             </div>
             <div className="settings-group">
               <span className="raion-heading">{t('settings.time')}</span>
+              <p className="settings-hint">{t('settings.timeHint')}</p>
               <div className="settings-row">
                 <button type="button" className={timeZone === 'utc' ? 'filter-active' : ''} aria-pressed={timeZone === 'utc'} onClick={() => setTimeZone('utc')}>
                   <Clock3 size={14} /> {t('settings.timeUtc')}
@@ -2435,6 +2439,7 @@ function App() {
             </div>
             <div className="settings-group">
               <span className="raion-heading">{t('settings.notifications')}</span>
+              <p className="settings-hint">{t('settings.notificationsHint')}</p>
               <div className="settings-row">
                 <button type="button" className={notifySound ? 'filter-active' : ''} aria-pressed={notifySound} onClick={() => setNotifySound((current) => !current)}>
                   <Bell size={14} /> {t('panel.sound')}
@@ -2488,6 +2493,7 @@ function App() {
             </div>
             <div className="settings-group">
               <span className="raion-heading">{t('settings.views')}</span>
+              <p className="settings-hint">{t('settings.viewsHint')}</p>
               <div className="settings-row">
                 <input
                   className="view-name-input"
@@ -2684,18 +2690,22 @@ function App() {
                 className={`dot-mode-toggle${mapMode === 'dots' ? ' filter-active' : ''}`}
                 onClick={() => setMapMode(nextMapMode(mapMode))}
                 aria-pressed={mapMode === 'dots'}
-                title={t('map.dotsHint')}
+                disabled={Boolean(replay)}
+                title={replay ? t('map.modeReplayLocked') : t('map.dotsHint')}
               >
                 <CircleDot size={15} />
+                <span className="toggle-label">{t('settings.mapDots')}</span>
               </button>
               <button
                 type="button"
                 className={`dot-mode-toggle${mapMode === 'heat' ? ' filter-active' : ''}`}
                 onClick={() => setMapMode((current) => (current === 'heat' ? 'fill' : 'heat'))}
                 aria-pressed={mapMode === 'heat'}
-                title={t('map.heatHint')}
+                disabled={Boolean(replay)}
+                title={replay ? t('map.modeReplayLocked') : t('map.heatHint')}
               >
                 <Flame size={15} />
+                <span className="toggle-label">{t('settings.mapHeat')}</span>
               </button>
               <button
                 type="button"
@@ -3349,10 +3359,10 @@ function App() {
         </div>
 
         <div className="day-stats">
-          <div><span>{t('day.observed')}</span><strong>{dayStats.observed}</strong></div>
-          <div><span>{t('day.quiet')}</span><strong>{dayStats.quiet}</strong></div>
-          <div><span>{t('day.gaps')}</span><strong>{Math.max(0, dayStats.span - dayStats.observed)}</strong></div>
-          <div><span>{t('day.redUnit')}</span><strong>{dayStats.redMinutes}</strong></div>
+          <div title={t('day.observedHint')}><span>{t('day.observed')}</span><strong>{dayStats.observed}</strong></div>
+          <div title={t('day.quietHint')}><span>{t('day.quiet')}</span><strong>{dayStats.quiet}</strong></div>
+          <div title={t('day.gapsHint')}><span>{t('day.gaps')}</span><strong>{Math.max(0, dayStats.span - dayStats.observed)}</strong></div>
+          <div title={t('day.redUnitHint')}><span>{t('day.redUnit')}</span><strong>{dayStats.redMinutes}</strong></div>
         </div>
 
         <div className="day-ranking-head">
