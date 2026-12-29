@@ -4172,3 +4172,71 @@
 @media (max-width: 1050px) {
   .app-shell { padding: 0 26px; }
 }
+
+/* ===== Уніфікація до стилю макета: картки 12px всюди, ширший кадр на великих екранах ===== */
+
+@media (min-width: 2000px) {
+  .app-shell { width: min(2320px, 100%); padding: 0 44px; }
+  .map-stage { height: min(76vh, 780px); }
+  .metric-strip div { min-height: 86px; }
+  .metric-strip strong { font-size: 24px; }
+}
+
+/* Шапка */
+.topbar { min-height: 64px; padding-block: 10px; }
+.lang-switch { border-radius: 10px; }
+.lang-switch button { border-radius: 8px; }
+.install-button,
+.theme-toggle,
+.palette-toggle,
+.settings-toggle,
+.notify-jump { border-radius: 10px; }
+
+/* Стрічка над сіткою */
+.alert-banner { border-radius: 12px; }
+.banner-icon { border-radius: 12px; }
+.channel-panel { border-radius: 12px; }
+.change-ticker { border-radius: 12px; }
+.change-ticker li button { border-radius: 8px; }
+
+/* Карта — суцільна картка, як у макеті */
+.map-section {
+  padding: 14px 16px 6px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: #fff;
+}
+
+:root[data-theme='dark'] .map-section {
+  background: #17261f;
+}
+
+.map-stage { border-color: var(--line); border-radius: 10px; }
+.map-legend { border-bottom: 0; padding-bottom: 8px; }
+
+/* Лівий список регіонів — така сама картка */
+.region-panel {
+  padding: 12px 14px 14px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: #fff;
+  position: sticky;
+  top: 14px;
+}
+
+:root[data-theme='dark'] .region-panel {
+  background: #17261f;
+}
+
+.search-box { border-radius: 10px; }
+.region-row { border-radius: 8px; }
+
+/* Дижест і низ — одна мова карток */
+.digest-card { border-radius: 12px; background: #fff; margin: 0; }
+:root[data-theme='dark'] .digest-card { background: #17261f; border-color: #2a3d36; }
+
+@media (max-width: 760px) {
+  .map-section,
+  .region-panel { padding: 10px 12px 12px; }
+  .region-panel { position: static; }
+}
