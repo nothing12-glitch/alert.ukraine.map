@@ -1261,6 +1261,7 @@ function App() {
   const [logQuery, setLogQuery] = useState('')
   const [shortcutsOpen, setShortcutsOpen] = useState(false)
   const [settingsOpen, setSettingsOpen] = useState(false)
+  const [drawerOpen, setDrawerOpen] = useState(false)
   const settingsCloseRef = useRef<HTMLButtonElement>(null)
   const shortcutsCloseRef = useRef<HTMLButtonElement>(null)
   const [imageState, setImageState] = useState<'idle' | 'busy' | 'error'>('idle')
@@ -2043,6 +2044,10 @@ function App() {
           setShortcutsOpen(false)
           return
         }
+        if (drawerOpen) {
+          setDrawerOpen(false)
+          return
+        }
         if (settingsOpen) {
           setSettingsOpen(false)
           return
@@ -2121,7 +2126,7 @@ function App() {
     }
     window.addEventListener('keydown', handleKey)
     return () => window.removeEventListener('keydown', handleKey)
-  }, [toastQueue, mapFullscreen, shortcutsOpen, settingsOpen])
+  }, [toastQueue, mapFullscreen, shortcutsOpen, settingsOpen, drawerOpen])
 
   const toggleNotifications = async () => {
     if (notificationsEnabled) {
@@ -2275,6 +2280,16 @@ function App() {
               <i className="legend-kind-radiation" />
               <i className="legend-kind-other" />
             </span>
+          </button>
+          <button
+            type="button"
+            className={`feed-toggle${drawerOpen ? ' filter-active' : ''}`}
+            onClick={() => setDrawerOpen((current) => !current)}
+            aria-expanded={drawerOpen}
+            aria-label={t('topbar.feed')}
+            title={t('topbar.feed')}
+          >
+            <History size={15} />
           </button>
           <button
             type="button"
@@ -2635,6 +2650,17 @@ function App() {
         </div>
       )}
 
+      {drawerOpen && (
+        <button type="button" className="drawer-scrim" aria-label={t('drawer.close')} onClick={() => setDrawerOpen(false)} />
+      )}
+      <aside className={`feed-drawer${drawerOpen ? ' is-open' : ''}`} aria-label={t('drawer.aria')}>
+        {drawerOpen && (<>
+        <div className="drawer-head">
+          <span className="eyebrow">{t('drawer.title')}</span>
+          <button type="button" className="drawer-close" onClick={() => setDrawerOpen(false)} aria-label={t('drawer.close')}>
+            <X size={15} />
+          </button>
+        </div>
       {connection !== 'loading' && (
         <details className="channel-panel">
           <summary>
@@ -2684,6 +2710,8 @@ function App() {
           </ul>
         ) : <span className="ticker-empty">{t('panel.logEmpty')}</span>}
       </div>
+        </>)}
+      </aside>
 
       <div className={`workspace${mapFullscreen ? ' is-map-full' : ''}`} id="top" tabIndex={-1}>
         <div className="metric-strip" aria-label={t('map.statsAria')}>
