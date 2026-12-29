@@ -739,7 +739,7 @@
 }
 :root[data-contrast='high'] .card,
 :root[data-contrast='high'] .region-row,
-:root[data-contrast='high'] .day-panel,
+:root[data-contrast='high'] .band-card,
 :root[data-contrast='high'] .activity-panel {
   border-color: var(--line);
 }
@@ -2040,25 +2040,8 @@
   font-size: 10px;
 }
 
-.about-panel {
-  max-width: 1060px;
-  margin: 18px auto 0;
-  padding: 0 16px;
-  border-top: 1px solid var(--line);
-}
-.about-panel summary {
-  display: flex;
-  min-height: 43px;
-  align-items: center;
-  gap: 8px;
-  color: #4f6257;
-  font-size: 11px;
-  font-weight: 650;
-  cursor: pointer;
-  list-style: none;
-}
-.about-panel summary::-webkit-details-marker {
-  display: none;
+:root[data-theme='dark'] .band-acc summary {
+  color: #9fb3a8;
 }
 .about-list {
   display: grid;
@@ -2080,11 +2063,8 @@
   font-size: 12px;
   line-height: 1.45;
 }
-:root[data-theme='dark'] .about-panel summary {
-  color: #9fb3a8;
-}
 @media print {
-  .about-panel { display: none; }
+  .band-more { display: none; }
 }
 
 .activity-list {
@@ -3060,25 +3040,6 @@
 }
 
 /* Добова історія: кошик на 5 хвилин, прогалини окремим фоном, рейтинг областей. */
-.day-panel {
-  margin: 6px 0 26px;
-  border: 1px solid var(--line);
-  color: var(--ink);
-}
-
-.day-panel summary {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 10px 12px;
-  cursor: pointer;
-  list-style: none;
-}
-
-.day-panel summary::-webkit-details-marker {
-  display: none;
-}
-
 .day-meta {
   margin-left: auto;
   color: var(--muted);
@@ -3889,10 +3850,252 @@
   font-size: 10px;
 }
 
-:root[data-density='compact'] .day-panel {
+:root[data-density='compact'] .band-card,
+:root[data-density='compact'] .rail-card {
   padding-inline: 10px;
 }
 
 :root[data-density='compact'] .activity-event {
   padding-block: 3px;
+}
+
+/* ===== Нова сітка за Figma-макетом: стрічка метрик, 3 колони, права рейка, нижня смуга ===== */
+.workspace {
+  grid-template-columns: minmax(270px, 0.68fr) minmax(0, 1.5fr) minmax(250px, 0.66fr);
+  grid-template-areas:
+    "metrics metrics metrics"
+    "panel map rail";
+  gap: 24px;
+  padding: 22px 0 34px;
+}
+
+.metric-strip {
+  grid-area: metrics;
+  gap: 10px;
+  margin-bottom: 0;
+  border-block: 0;
+}
+
+.metric-strip div {
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: #fff;
+  padding: 6px 13px;
+}
+
+.metric-strip div:first-child {
+  padding-left: 13px;
+}
+
+.metric-strip div:last-child {
+  border-right: 1px solid var(--line);
+}
+
+:root[data-theme='dark'] .metric-strip div {
+  background: #17261f;
+}
+
+.map-section {
+  grid-area: map;
+}
+
+.region-panel {
+  grid-area: panel;
+}
+
+.side-rail {
+  grid-area: rail;
+  display: grid;
+  gap: 14px;
+  align-content: start;
+  position: sticky;
+  top: 14px;
+}
+
+.rail-card {
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: #fff;
+  padding: 12px 14px;
+}
+
+:root[data-theme='dark'] .rail-card {
+  background: #17261f;
+}
+
+.rail-card > .eyebrow {
+  display: block;
+  margin-bottom: 6px;
+}
+
+.rail-empty {
+  margin: 0;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.side-rail .selected-region {
+  min-height: 0;
+  padding: 0;
+  border-bottom: 0;
+}
+
+.bottom-band {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.12fr) minmax(0, 1fr);
+  gap: 14px;
+  align-items: start;
+  margin: 4px 0 26px;
+}
+
+.band-col {
+  display: grid;
+  gap: 12px;
+}
+
+.band-digest .digest-card {
+  margin: 0;
+}
+
+.band-card {
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: #fff;
+  padding: 12px 14px;
+}
+
+:root[data-theme='dark'] .band-card {
+  background: #17261f;
+}
+
+.band-more {
+  padding: 2px 14px;
+}
+
+.band-acc {
+  border-top: 1px solid var(--line);
+}
+
+.band-acc:first-child {
+  border-top: 0;
+}
+
+.band-acc summary {
+  display: flex;
+  min-height: 44px;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+  list-style: none;
+  color: #4f6257;
+  font-size: 11px;
+  font-weight: 650;
+}
+
+.band-acc summary::-webkit-details-marker {
+  display: none;
+}
+
+.band-acc summary .day-meta {
+  margin-left: auto;
+}
+
+.notify-jump {
+  display: grid;
+  width: 34px;
+  height: 34px;
+  flex: 0 0 auto;
+  place-items: center;
+  border: 1px solid var(--line);
+  color: var(--teal);
+  background: #e9efea;
+  cursor: pointer;
+  transition: background 140ms ease, border-color 140ms ease;
+}
+
+.notify-jump:hover {
+  border-color: #9eb4a8;
+  background: #dde8e1;
+}
+
+.notify-jump:focus-visible {
+  outline: 2px solid var(--teal);
+  outline-offset: 1px;
+}
+
+:root[data-theme='dark'] .notify-jump {
+  border-color: var(--line);
+  background: #17251f;
+}
+
+:root[data-theme='dark'] .notify-jump:hover {
+  border-color: #47665a;
+  background: #1e3029;
+}
+
+:root[data-contrast='high'] .rail-card,
+:root[data-contrast='high'] .band-card,
+:root[data-contrast='high'] .metric-strip div {
+  border-color: var(--ink);
+}
+
+.workspace.is-map-full {
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-areas:
+    "metrics"
+    "map";
+}
+
+.workspace.is-map-full .region-panel,
+.workspace.is-map-full .side-rail {
+  display: none;
+}
+
+@media (max-width: 1050px) {
+  .workspace {
+    grid-template-columns: minmax(0, 1.45fr) minmax(280px, 0.9fr);
+    grid-template-areas:
+      "metrics metrics"
+      "map map"
+      "panel rail";
+    gap: 26px;
+  }
+
+  .side-rail {
+    position: static;
+  }
+
+  .bottom-band {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+
+  .band-more {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (max-width: 760px) {
+  .workspace {
+    grid-template-columns: 1fr;
+    grid-template-areas:
+      "metrics"
+      "map"
+      "rail"
+      "panel";
+    gap: 24px;
+    padding-top: 18px;
+  }
+
+  .metric-strip {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .bottom-band {
+    grid-template-columns: 1fr;
+  }
+
+  .band-more {
+    grid-column: auto;
+  }
 }

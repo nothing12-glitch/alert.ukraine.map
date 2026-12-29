@@ -2278,6 +2278,15 @@ function App() {
           </button>
           <button
             type="button"
+            className="notify-jump"
+            onClick={() => document.querySelector('.notify-options')?.scrollIntoView({ behavior: 'smooth', block: 'center' })}
+            aria-label={t('topbar.notify')}
+            title={t('topbar.notify')}
+          >
+            <Bell size={15} />
+          </button>
+          <button
+            type="button"
             className={`settings-toggle${settingsOpen ? ' filter-active' : ''}`}
             onClick={() => setSettingsOpen((current) => !current)}
             aria-label={t('settings.button')}
@@ -2677,6 +2686,23 @@ function App() {
       </div>
 
       <div className={`workspace${mapFullscreen ? ' is-map-full' : ''}`} id="top" tabIndex={-1}>
+        <div className="metric-strip" aria-label={t('map.statsAria')}>
+          <div><span>{t('map.current')}</span><strong>{activeCount.toString().padStart(2, '0')}</strong></div>
+          <div title={t('map.redHint')}><span>{t('map.red')}</span><strong>{redCount.toString().padStart(2, '0')}</strong></div>
+          <div className="metric-yellow" title={t('map.yellowHint')}><span>{t('map.yellow')}</span><strong>{yellowCount.toString().padStart(2, '0')}</strong></div>
+          <div className="metric-partial" title={t('map.partialHint')}><span>{t('map.partial')}</span><strong>{partialRegionCount.toString().padStart(2, '0')}</strong></div>
+          <div
+            className="metric-today"
+            title={yesterdayMinutes === null ? t('map.todayHintNew', { today: formatMinutes(lang, todayMinutes) }) : t('map.todayHint', { today: formatMinutes(lang, todayMinutes), yesterday: formatMinutes(lang, yesterdayMinutes) })}
+          >
+            <span>{t('map.today')}</span>
+            <strong>{formatMinutes(lang, todayMinutes)}</strong>
+          </div>
+          <div className="metric-spark" title={t('spark.hint')}>
+            <span>{t('spark.label')}</span>
+            <HourlySparkline samples={hourlySamples} lang={lang} />
+          </div>
+        </div>
         <section className="map-section" aria-labelledby="map-heading">
           <div className="section-heading">
             <div>
@@ -2717,24 +2743,6 @@ function App() {
               >
                 <Expand size={15} />
               </button>
-            </div>
-          </div>
-
-          <div className="metric-strip" aria-label={t('map.statsAria')}>
-            <div><span>{t('map.current')}</span><strong>{activeCount.toString().padStart(2, '0')}</strong></div>
-            <div title={t('map.redHint')}><span>{t('map.red')}</span><strong>{redCount.toString().padStart(2, '0')}</strong></div>
-            <div className="metric-yellow" title={t('map.yellowHint')}><span>{t('map.yellow')}</span><strong>{yellowCount.toString().padStart(2, '0')}</strong></div>
-            <div className="metric-partial" title={t('map.partialHint')}><span>{t('map.partial')}</span><strong>{partialRegionCount.toString().padStart(2, '0')}</strong></div>
-            <div
-              className="metric-today"
-              title={yesterdayMinutes === null ? t('map.todayHintNew', { today: formatMinutes(lang, todayMinutes) }) : t('map.todayHint', { today: formatMinutes(lang, todayMinutes), yesterday: formatMinutes(lang, yesterdayMinutes) })}
-            >
-              <span>{t('map.today')}</span>
-              <strong>{formatMinutes(lang, todayMinutes)}</strong>
-            </div>
-            <div className="metric-spark" title={t('spark.hint')}>
-              <span>{t('spark.label')}</span>
-              <HourlySparkline samples={hourlySamples} lang={lang} />
             </div>
           </div>
 
@@ -2851,7 +2859,16 @@ function App() {
             )}
           </div>
 
-          {selectedRegion && (
+          <div className="map-caveat">
+            <Activity size={14} />
+            <span>{t('caveat')}</span>
+          </div>
+        </section>
+
+        <aside className="side-rail" aria-label={t('rail.aria')}>
+          <div className="rail-card">
+            <span className="eyebrow">{t('rail.selected')}</span>
+            {selectedRegion ? (
             <div className="selected-region" aria-live="polite">
               <div className={`selected-indicator state-${visualStateOf(selectedRegion.id)}${regionLevels[selectedRegion.id] ? ` level-${regionLevels[selectedRegion.id]}` : ''}${regionKinds[selectedRegion.id] ? ` kind-${regionKinds[selectedRegion.id]}` : ''}`} />
               <div className="selected-region-copy">
@@ -3026,13 +3043,37 @@ function App() {
                 <button type="button" className="clear-selection" onClick={() => setSelectedId(null)} aria-label={t('selected.clear')}>×</button>
               </div>
             </div>
-          )}
-
-          <div className="map-caveat">
-            <Activity size={14} />
-            <span>{t('caveat')}</span>
+            ) : (
+              <p className="rail-empty">{t('rail.empty')}</p>
+            )}
           </div>
-        </section>
+
+          <div className="rail-card">
+            <div className="week-head">
+              <span className="eyebrow">{t('day.topRaions')}</span>
+              <span className="day-meta">{t('day.topRaionsHint')}</span>
+            </div>
+            {topRaionList.length ? (
+              <ol className="top-raions">
+                {topRaionList.map((raion) => (
+                  <li key={raion.name}>
+                    <button
+                      type="button"
+                      disabled={!raion.regionId}
+                      onClick={() => raion.regionId && focusRegion(raion.regionId)}
+                      title={raion.regionId ? t('compare.open', { region: raion.name }) : undefined}
+                    >
+                      <span className="top-raion-name">{raion.name}</span>
+                      <b>{raion.count}</b>
+                    </button>
+                  </li>
+                ))}
+              </ol>
+            ) : (
+              <p className="empty-results">{t('panel.logNoMatches')}</p>
+            )}
+          </div>
+        </aside>
 
         <aside className="region-panel" aria-labelledby="regions-heading">
           <div className="region-panel-heading">
@@ -3319,15 +3360,8 @@ function App() {
         </aside>
       </div>
 
-      <details className="day-panel">
-        <summary>
-          <History size={15} />
-          <span className="eyebrow">{t('day.eyebrow')}</span>
-          <span className="day-meta">{t('day.coverage', { buckets: dayStats.observed, percent: dayStats.coverage })}</span>
-        </summary>
-
-        <p className="day-hint">{t('day.hint')}</p>
-
+      <div className="bottom-band">
+        <div className="band-col band-digest">
         <div className="digest-card">
           <span className="eyebrow">{t('digest.title')}</span>
           <div className="digest-row">
@@ -3349,15 +3383,6 @@ function App() {
           )}
         </div>
 
-        <div className="day-chart-wrap">
-          <DayHistoryChart buckets={dayHistory} currentMinute={currentDayMinute} lang={lang} />
-          <div className="day-axis">
-            <span>{t('day.axisStart')}</span>
-            <span>{t('day.axisMid')}</span>
-            <span>{t('day.axisEnd')}</span>
-          </div>
-        </div>
-
         <div className="day-stats">
           <div title={t('day.observedHint')}><span>{t('day.observed')}</span><strong>{dayStats.observed}</strong></div>
           <div title={t('day.quietHint')}><span>{t('day.quiet')}</span><strong>{dayStats.quiet}</strong></div>
@@ -3365,37 +3390,9 @@ function App() {
           <div title={t('day.redUnitHint')}><span>{t('day.redUnit')}</span><strong>{dayStats.redMinutes}</strong></div>
         </div>
 
-        <div className="day-ranking-head">
-          <span className="eyebrow">{t('day.ranking')}</span>
-          <button type="button" onClick={exportJson} disabled={!typeFilteredAlerts.length} title={t('day.jsonHint')}>
-            <Braces size={14} /> <span>{t('day.json')}</span>
-          </button>
-          <button type="button" onClick={exportAlertsCsv} disabled={!typeFilteredAlerts.length} title={t('day.csvLiveHint')}>
-            <FileSpreadsheet size={14} /> <span>{t('day.csvLive')}</span>
-          </button>
-          <button type="button" onClick={exportDayHistory} disabled={!dayHistory.length}>
-            <Download size={14} /> <span>{t('day.csv')}</span>
-          </button>
         </div>
 
-        {dayRanking.length ? (
-          <ol className="day-ranking">
-            {dayRanking.map((item, index) => (
-              <li key={item.id}>
-                <button type="button" onClick={() => focusRegion(item.id)}>
-                  <span className="rank-index">{index + 1}</span>
-                  <span className="rank-name">{regionTitle(lang, item.id, regionMetadata[item.id]?.title ?? item.id)}</span>
-                  <span className="rank-bar">
-                    <i className="rank-red" style={{ width: `${(item.red / dayRanking[0].minutes) * 100}%` }} />
-                    <i className="rank-yellow" style={{ width: `${((item.minutes - item.red) / dayRanking[0].minutes) * 100}%` }} />
-                  </span>
-                  <span className="rank-value">{formatMinutes(lang, item.minutes)}</span>
-                </button>
-              </li>
-            ))}
-          </ol>
-        ) : <p className="day-hint">{t('day.empty')}</p>}
-
+        <section className="band-card band-week">
         <div className="week-head">
           <span className="eyebrow">{t('week.title')}</span>
           <span className="day-meta">{t('week.hint')}</span>
@@ -3464,10 +3461,64 @@ function App() {
           )}
         </details>
 
-        <div className="week-head">
-          <span className="eyebrow">{t('radar.title')}</span>
-          <span className="day-meta">{t('radar.hint')}</span>
+        </section>
+
+        <section className="band-card band-more">
+          <details className="band-acc" open>
+            <summary>
+              <History size={15} />
+              <span className="eyebrow">{t('day.eyebrow')}</span>
+              <span className="day-meta">{t('day.coverage', { buckets: dayStats.observed, percent: dayStats.coverage })}</span>
+            </summary>
+            <p className="day-hint">{t('day.hint')}</p>
+        <div className="day-chart-wrap">
+          <DayHistoryChart buckets={dayHistory} currentMinute={currentDayMinute} lang={lang} />
+          <div className="day-axis">
+            <span>{t('day.axisStart')}</span>
+            <span>{t('day.axisMid')}</span>
+            <span>{t('day.axisEnd')}</span>
+          </div>
         </div>
+
+        <div className="day-ranking-head">
+          <span className="eyebrow">{t('day.ranking')}</span>
+          <button type="button" onClick={exportJson} disabled={!typeFilteredAlerts.length} title={t('day.jsonHint')}>
+            <Braces size={14} /> <span>{t('day.json')}</span>
+          </button>
+          <button type="button" onClick={exportAlertsCsv} disabled={!typeFilteredAlerts.length} title={t('day.csvLiveHint')}>
+            <FileSpreadsheet size={14} /> <span>{t('day.csvLive')}</span>
+          </button>
+          <button type="button" onClick={exportDayHistory} disabled={!dayHistory.length}>
+            <Download size={14} /> <span>{t('day.csv')}</span>
+          </button>
+        </div>
+
+        {dayRanking.length ? (
+          <ol className="day-ranking">
+            {dayRanking.map((item, index) => (
+              <li key={item.id}>
+                <button type="button" onClick={() => focusRegion(item.id)}>
+                  <span className="rank-index">{index + 1}</span>
+                  <span className="rank-name">{regionTitle(lang, item.id, regionMetadata[item.id]?.title ?? item.id)}</span>
+                  <span className="rank-bar">
+                    <i className="rank-red" style={{ width: `${(item.red / dayRanking[0].minutes) * 100}%` }} />
+                    <i className="rank-yellow" style={{ width: `${((item.minutes - item.red) / dayRanking[0].minutes) * 100}%` }} />
+                  </span>
+                  <span className="rank-value">{formatMinutes(lang, item.minutes)}</span>
+                </button>
+              </li>
+            ))}
+          </ol>
+        ) : <p className="day-hint">{t('day.empty')}</p>}
+
+          </details>
+
+          <details className="band-acc">
+            <summary>
+              <Activity size={15} />
+              <span className="eyebrow">{t('radar.title')}</span>
+              <span className="day-meta">{t('radar.hint')}</span>
+            </summary>
         {(() => {
           const totals = kindTotals(typeFilteredAlerts)
           const values = radarKinds.map((kind) => totals[kind])
@@ -3503,30 +3554,35 @@ function App() {
           )
         })()}
 
-        <div className="week-head">
-          <span className="eyebrow">{t('day.topRaions')}</span>
-          <span className="day-meta">{t('day.topRaionsHint')}</span>
-        </div>
-        {topRaionList.length ? (
-          <ol className="top-raions">
-            {topRaionList.map((raion) => (
-              <li key={raion.name}>
-                <button
-                  type="button"
-                  disabled={!raion.regionId}
-                  onClick={() => raion.regionId && focusRegion(raion.regionId)}
-                  title={raion.regionId ? t('compare.open', { region: raion.name }) : undefined}
-                >
-                  <span className="top-raion-name">{raion.name}</span>
-                  <b>{raion.count}</b>
-                </button>
-              </li>
-            ))}
-          </ol>
-        ) : (
-          <p className="empty-results">{t('panel.logNoMatches')}</p>
-        )}
-      </details>
+          </details>
+
+          <details className="band-acc">
+            <summary><Activity size={15} /> <span className="eyebrow">{t('about.title')}</span></summary>
+        <dl className="about-list">
+          <div>
+            <dt>{t('about.source')}</dt>
+            <dd>{t('about.sourceBody', { source: feedSource || 'api.ukrainealarm.com' })}</dd>
+          </div>
+          <div>
+            <dt>{t('about.delay')}</dt>
+            <dd>{t('about.delayBody')}</dd>
+          </div>
+          <div>
+            <dt>{t('about.levels')}</dt>
+            <dd>{t('about.levelsBody')}</dd>
+          </div>
+          <div>
+            <dt>{t('about.score')}</dt>
+            <dd>{t('about.scoreBody')}</dd>
+          </div>
+          <div>
+            <dt>{t('about.privacy')}</dt>
+            <dd>{t('about.privacyBody')}</dd>
+          </div>
+        </dl>
+          </details>
+        </section>
+      </div>
 
       <div className="print-only" aria-hidden="true">
         <h2>{t('print.title')}</h2>
@@ -3576,31 +3632,6 @@ function App() {
         </table>
       </div>
 
-      <details className="about-panel">
-        <summary><Activity size={15} /> {t('about.title')}</summary>
-        <dl className="about-list">
-          <div>
-            <dt>{t('about.source')}</dt>
-            <dd>{t('about.sourceBody', { source: feedSource || 'api.ukrainealarm.com' })}</dd>
-          </div>
-          <div>
-            <dt>{t('about.delay')}</dt>
-            <dd>{t('about.delayBody')}</dd>
-          </div>
-          <div>
-            <dt>{t('about.levels')}</dt>
-            <dd>{t('about.levelsBody')}</dd>
-          </div>
-          <div>
-            <dt>{t('about.score')}</dt>
-            <dd>{t('about.scoreBody')}</dd>
-          </div>
-          <div>
-            <dt>{t('about.privacy')}</dt>
-            <dd>{t('about.privacyBody')}</dd>
-          </div>
-        </dl>
-      </details>
 
       <footer className="app-footer">
         <p>{t('footer.disclaimer')}</p>
