@@ -204,7 +204,7 @@ const messages = {
   'time.local': { uk: 'місцевий', en: 'local', pl: 'lokalny' },
   'settings.notifications': { uk: 'Сповіщення', en: 'Notifications', pl: 'Powiadomienia' },
   'settings.themeHint': { uk: 'Світле чи темне оформлення сайту', en: 'Light or dark look of the site', pl: 'Jasny lub ciemny wygląd strony' },
-  'settings.mapHint': { uk: 'Як malюємо тривоги на мапі', en: 'How alerts are drawn on the map', pl: 'Jak alarmy są rysowane na mapie' },
+  'settings.mapHint': { uk: 'Як малюємо тривоги на мапі', en: 'How alerts are drawn on the map', pl: 'Jak alarmy są rysowane na mapie' },
   'settings.updatesHint': { uk: 'Періодичність оновлення даних', en: 'How often the data refreshes', pl: 'Jak często odświeżać dane' },
   'settings.timeHint': { uk: 'Який часовий пояс показувати', en: 'Which time zone to display', pl: 'Którą strefę czasową pokazywać' },
   'settings.notificationsHint': { uk: 'Звуки та ті, кого сповіщати', en: 'Sounds and who gets notified', pl: 'Dźwięki i odbiorcy powiadomień' },
