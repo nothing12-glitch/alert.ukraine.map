@@ -11,21 +11,24 @@
         --ink: #16211d;
         --muted: #5f7269;
         --line: #d3ddd6;
-        --red: #c8371f;
+        --red: #d94d3d;
         --yellow: #a97a12;
-        --clear: #2f7d5f;
+        --clear: #245c4e;
+        --teal: #245c4e;
+        --sans: Bahnschrift, 'Segoe UI', system-ui, sans-serif;
         --mono: Consolas, 'Courier New', monospace;
       }
 
       html[data-theme='dark'] {
         --canvas: #0e1714;
-        --panel: #16241f;
+        --panel: #17261f;
         --ink: #e4eee8;
         --muted: #8fa39a;
         --line: #2a3d36;
         --red: #f26a54;
-        --yellow: #e6bd4c;
+        --yellow: #e5b23c;
         --clear: #74d3ae;
+        --teal: #74d3ae;
       }
 
       * { box-sizing: border-box; }
@@ -35,13 +38,13 @@
         padding: 12px;
         color: var(--ink);
         background: var(--canvas);
-        font-family: 'Segoe UI', system-ui, sans-serif;
+        font-family: var(--sans);
       }
 
       .widget {
         border: 1px solid var(--line);
         border-left: 4px solid var(--muted);
-        border-radius: 6px;
+        border-radius: 12px;
         padding: 12px 14px;
         background: var(--panel);
       }
@@ -53,7 +56,8 @@
       .eyebrow {
         font-family: var(--mono);
         font-size: 9px;
-        letter-spacing: 0.14em;
+        font-weight: 600;
+        letter-spacing: 0.12em;
         text-transform: uppercase;
         color: var(--muted);
       }
@@ -62,7 +66,7 @@
         margin: 6px 0 2px;
         font-size: 17px;
         line-height: 1.25;
-        font-weight: 700;
+        font-weight: 600;
       }
 
       .is-red .headline { color: var(--red); }
@@ -72,6 +76,7 @@
       .stamp {
         font-family: var(--mono);
         font-size: 10px;
+        letter-spacing: 0.04em;
         color: var(--muted);
       }
 
@@ -101,14 +106,16 @@
 
       .error {
         margin-top: 8px;
-        font-size: 11px;
+        font-family: var(--mono);
+        font-size: 10px;
+        letter-spacing: 0.04em;
         color: var(--red);
       }
 
       .builder {
         margin-top: 14px;
         border: 1px dashed var(--line);
-        border-radius: 6px;
+        border-radius: 12px;
         padding: 12px 14px;
         background: var(--panel);
       }
@@ -117,7 +124,7 @@
         cursor: pointer;
         font-family: var(--mono);
         font-size: 10px;
-        letter-spacing: 0.1em;
+        letter-spacing: 0.12em;
         text-transform: uppercase;
         color: var(--muted);
       }
@@ -131,7 +138,10 @@
       .controls label {
         display: grid;
         gap: 4px;
-        font-size: 11px;
+        font-family: var(--mono);
+        font-size: 9px;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
         color: var(--muted);
       }
 
@@ -141,7 +151,7 @@
         width: 100%;
         padding: 6px 8px;
         border: 1px solid var(--line);
-        border-radius: 4px;
+        border-radius: 8px;
         color: var(--ink);
         background: var(--canvas);
         font-family: var(--mono);
@@ -151,16 +161,22 @@
       .controls textarea { min-height: 74px; resize: vertical; }
 
       .builder button {
-        padding: 7px 12px;
-        border: 1px solid var(--line);
-        border-radius: 4px;
-        color: var(--ink);
-        background: var(--canvas);
-        font-size: 12px;
+        padding: 7px 14px;
+        border: 1px solid var(--teal);
+        border-radius: 10px;
+        color: #f1fff8;
+        background: var(--teal);
+        font-family: var(--mono);
+        font-size: 10px;
+        font-weight: 600;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
         cursor: pointer;
       }
 
-      .builder button:hover { border-color: var(--muted); }
+      html[data-theme='dark'] .builder button { color: #0e1714; }
+
+      .builder button:hover { filter: brightness(1.08); }
 
       .hint { margin: 8px 0 0; font-size: 11px; color: var(--muted); }
 
@@ -486,7 +502,7 @@
           const [width, height] = document.getElementById('optSize').value.split(/[^\d]+/).filter(Boolean)
           const url = `${location.origin}${location.pathname}?${query.toString()}`
           codeBox.value = `<iframe src="${url}" width="${width || 360}" height="${height || 300}"` +
-            ` title="${copy.eyebrow}" loading="lazy" style="border:0;border-radius:6px"></iframe>`
+            ` title="${copy.eyebrow}" loading="lazy" style="border:0;border-radius:12px"></iframe>`
         }
 
         // «input», а не лише «change»: код iframe має оновлюватися, ще коли розмір
