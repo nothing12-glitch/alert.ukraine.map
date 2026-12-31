@@ -572,6 +572,7 @@
   overflow: hidden;
   border: 1px solid #d6e0d9;
   user-select: none;
+  touch-action: pan-y;
   background-color: #eaf0ec;
   background-image: linear-gradient(#dce5df 1px, transparent 1px), linear-gradient(90deg, #dce5df 1px, transparent 1px);
   background-size: 30px 30px;
@@ -977,7 +978,11 @@
   border: 1px solid var(--line);
   border-radius: 10px;
   background: color-mix(in srgb, var(--canvas) 82%, transparent);
-  pointer-events: none;
+  cursor: pointer;
+  touch-action: none;
+}
+.minimap:hover .minimap-view {
+  fill: color-mix(in srgb, var(--teal) 26%, transparent);
 }
 .minimap svg {
   display: block;
@@ -1021,6 +1026,9 @@
   border-radius: 4px;
   border: 1px solid var(--line);
   background: linear-gradient(90deg, rgb(231, 238, 233) 0%, rgb(244, 185, 66) 50%, rgb(200, 50, 43) 100%);
+}
+:root[data-theme='dark'] .heat-legend .heat-bar {
+  background: linear-gradient(90deg, rgb(28, 46, 40) 0%, rgb(229, 178, 60) 50%, rgb(217, 77, 61) 100%);
 }
 .map-legend {
   display: flex;

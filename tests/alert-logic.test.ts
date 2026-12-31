@@ -607,6 +607,14 @@ describe('heatFill', () => {
     expect(heatFill(-30)).toBe(heatFill(0))
     expect(heatFill(25)).toBe('rgb(238,212,150)')
   })
+
+  it('uses the dark-theme endpoints so calm regions stay darker than the canvas wash', () => {
+    expect(heatFill(0, true)).toBe('rgb(28,46,40)')
+    expect(heatFill(50, true)).toBe('rgb(229,178,60)')
+    expect(heatFill(100, true)).toBe('rgb(217,77,61)')
+    expect(heatFill(150, true)).toBe(heatFill(100, true))
+    expect(heatFill(-30, true)).toBe(heatFill(0, true))
+  })
 })
 
 describe('map mode helpers', () => {

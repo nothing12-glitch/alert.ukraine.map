@@ -23,6 +23,7 @@ type Props = {
   pulse: Pulse
   dotMode: boolean
   heatMode: boolean
+  dark: boolean
   scores: Record<string, number>
   onSelect: (regionId: string | null) => void
   onFocusRegion: (regionId: string) => void
@@ -76,7 +77,7 @@ function toSvgPoint(svg: SVGSVGElement, clientX: number, clientY: number) {
   point.x = clientX
   point.y = clientY
   const matrix = svg.getScreenCTM()
-  return matrix ? point.matrixTransform(matrix.inverse()) : { x: 0, y: 0 }
+  return matrix ? point.matrixTransform(matrix.inverse()) : null
 }
 
 export default function UkraineMap({
@@ -92,6 +93,7 @@ export default function UkraineMap({
   pulse,
   dotMode,
   heatMode,
+  dark,
   scores,
   onSelect,
   onFocusRegion,
@@ -112,6 +114,9 @@ export default function UkraineMap({
   const pathRefs = useRef<Record<string, SVGPathElement | null>>({})
   const drag = useRef<{ pointerId: number; startX: number; startY: number; viewport: Viewport; scale: number; moved: boolean } | null>(null)
   const suppressClick = useRef(false)
+  const pointers = useRef(new Map<number, { x: number; y: number }>())
+  const pinch = useRef<{ dist: number } | null>(null)
+  const minimapDrag = useRef<number | null>(null)
 
   const isFullyZoomedOut = viewport.width >= base.width - 0.01
   const zoomPercent = Math.round((base.width / viewport.width) * 100)
@@ -235,8 +240,13 @@ export default function UkraineMap({
       const svg = svgRef.current
       if (!svg) return
       event.preventDefault()
-      const anchor = toSvgPoint(svg, event.clientX, event.clientY)
       const current = viewportRef.current
+      // Без CTM (наприклад, вкладка у фоні) прив'язка до (0,0) зсунула б зум у
+      // кут viewBox — надійніше тоді зумити до центра поточного в'юпорта.
+      const anchor = toSvgPoint(svg, event.clientX, event.clientY) ?? {
+        x: current.x + current.width / 2,
+        y: current.y + current.height / 2,
+      }
       // Firefox і миші з рядковим режимом дають deltaY ≈ 3 за прокрутку: без нормалізації
       // до одиниць-ряда мапа ледь ворушилась, тоді як у Chrome жест був повноцінним.
       const pixels = event.deltaMode === 0 ? event.deltaY : Math.sign(event.deltaY) * 100
@@ -275,6 +285,9 @@ export default function UkraineMap({
     const handleKey = (event: KeyboardEvent) => {
       const target = event.target as HTMLElement | null
       if (target && (/^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName) || target.isContentEditable)) return
+      // Відкритий модалочний оверлей (шорткати, налаштування) має пріоритет:
+      // інакше «0» у полі чи просто поверх панелі несподівано скидав би зум мапи.
+      if (document.querySelector('.modal-backdrop')) return
       // Ctrl/Cmd + «+ − 0» — це масштаб браузера: відбирати його в користувача некоректно.
       if (event.ctrlKey || event.metaKey || event.altKey) return
       if (event.key === '+' || event.key === '=') {
@@ -295,6 +308,26 @@ export default function UkraineMap({
   const handlePointerDown = (event: ReactPointerEvent<HTMLDivElement>) => {
     if (event.button !== 0) return
     if ((event.target as Element).closest('.map-controls')) return
+    pointers.current.set(event.pointerId, { x: event.clientX, y: event.clientY })
+    if (pointers.current.size === 2) {
+      // Другий палець — це пінч: зриваємо одиночне панорамування, щоб обидва
+      // жести не тягнули в'юпорт у різні боки в одному кадрі.
+      const [a, b] = [...pointers.current.values()]
+      pinch.current = { dist: Math.hypot(a.x - b.x, a.y - b.y) }
+      drag.current = null
+      setIsPanning(false)
+      suppressClick.current = true
+      // Захоплення обох пальців: рух за межами сцени не повинен губати кадри жеста.
+      for (const id of pointers.current.keys()) {
+        try {
+          if (!event.currentTarget.hasPointerCapture(id)) event.currentTarget.setPointerCapture(id)
+        } catch {
+          // синтетичні або вже відпущені вказівники — жест працює й без захоплення
+        }
+      }
+      return
+    }
+    if (pointers.current.size > 2) return
     setTipPos(null)
     window.cancelAnimationFrame(frameRef.current)
     frameRef.current = 0
@@ -305,6 +338,26 @@ export default function UkraineMap({
   }
 
   const handlePointerMove = (event: ReactPointerEvent<HTMLDivElement>) => {
+    const tracked = pointers.current.get(event.pointerId)
+    if (tracked) {
+      tracked.x = event.clientX
+      tracked.y = event.clientY
+    }
+    if (pinch.current && pointers.current.size >= 2) {
+      const svg = svgRef.current
+      if (!svg) return
+      const [a, b] = [...pointers.current.values()]
+      const dist = Math.hypot(a.x - b.x, a.y - b.y)
+      if (dist < 4 || Math.abs(dist - pinch.current.dist) < 0.5) return
+      const current = viewportRef.current
+      const anchor = toSvgPoint(svg, (a.x + b.x) / 2, (a.y + b.y) / 2) ?? {
+        x: current.x + current.width / 2,
+        y: current.y + current.height / 2,
+      }
+      applyViewport(scaleViewport(current, base, current.width * (pinch.current.dist / dist), anchor))
+      pinch.current.dist = dist
+      return
+    }
     const current = drag.current
     if (!current || current.pointerId !== event.pointerId) return
 
@@ -321,6 +374,20 @@ export default function UkraineMap({
   }
 
   const handlePointerUp = (event: ReactPointerEvent<HTMLDivElement>) => {
+    pointers.current.delete(event.pointerId)
+    if (event.currentTarget.hasPointerCapture(event.pointerId)) event.currentTarget.releasePointerCapture(event.pointerId)
+    if (pinch.current && pointers.current.size < 2) {
+      pinch.current = null
+      suppressClick.current = true
+      setViewport(viewportRef.current)
+      if (pointers.current.size === 1) {
+        // Лишився один палець — передаємо йому панорамування без паузи на другій
+        // натисканні: жест «щипок, відпустив один, тягну» лишається неперервним.
+        const [id, pos] = [...pointers.current.entries()][0]
+        const scale = svgRef.current?.getScreenCTM()?.a ?? 1
+        drag.current = { pointerId: id, startX: pos.x, startY: pos.y, viewport: viewportRef.current, scale, moved: false }
+      }
+    }
     if (drag.current?.pointerId !== event.pointerId) return
     if (drag.current.moved) {
       suppressClick.current = true
@@ -328,7 +395,6 @@ export default function UkraineMap({
     }
     drag.current = null
     setIsPanning(false)
-    if (event.currentTarget.hasPointerCapture(event.pointerId)) event.currentTarget.releasePointerCapture(event.pointerId)
   }
 
   const selectRegion = (regionId: string) => {
@@ -337,6 +403,48 @@ export default function UkraineMap({
       return
     }
     onSelect(regionId)
+  }
+
+  // Мінімапа як навігатор: viewBox не змінюється, тож точка екрана прямо
+  // переноситься у базові координати; центр кадра стає під курсором.
+  const focusMinimap = (svg: SVGSVGElement, clientX: number, clientY: number) => {
+    const current = viewportRef.current
+    const p = toSvgPoint(svg, clientX, clientY)
+    if (!p) return
+    applyViewport(clampViewport({
+      x: p.x - current.width / 2,
+      y: p.y - current.height / 2,
+      width: current.width,
+      height: current.height,
+    }, base))
+  }
+
+  const handleMinimapDown = (event: ReactPointerEvent<SVGSVGElement>) => {
+    if (event.button !== 0) return
+    event.stopPropagation()
+    event.preventDefault()
+    minimapDrag.current = event.pointerId
+    window.cancelAnimationFrame(frameRef.current)
+    frameRef.current = 0
+    focusMinimap(event.currentTarget, event.clientX, event.clientY)
+    try {
+      event.currentTarget.setPointerCapture(event.pointerId)
+    } catch {
+      // синтетичний вказівник: стрибок уже виконано, подальший drag просто не спрацює
+    }
+  }
+
+  const handleMinimapMove = (event: ReactPointerEvent<SVGSVGElement>) => {
+    if (minimapDrag.current !== event.pointerId) return
+    event.stopPropagation()
+    focusMinimap(event.currentTarget, event.clientX, event.clientY)
+  }
+
+  const handleMinimapUp = (event: ReactPointerEvent<SVGSVGElement>) => {
+    if (minimapDrag.current !== event.pointerId) return
+    event.stopPropagation()
+    minimapDrag.current = null
+    commitViewport(viewportRef.current)
   }
 
   return (
@@ -422,7 +530,7 @@ export default function UkraineMap({
         {heatMode && (
           <g className="heat-layer" aria-hidden="true">
             {regions.map((region) => (
-              <path key={`heat-${region.id}`} d={region.path} fill={heatFill(scores[region.id] ?? 0)} pointerEvents="none" />
+              <path key={`heat-${region.id}`} d={region.path} fill={heatFill(scores[region.id] ?? 0, dark)} pointerEvents="none" />
             ))}
           </g>
         )}
@@ -534,7 +642,14 @@ export default function UkraineMap({
       <div className="map-stamp"><span>UA</span><span>48° 23′ N<br />31° 10′ E</span></div>
 
       <div className="minimap" aria-hidden="true">
-        <svg viewBox={`${base.x} ${base.y} ${base.width} ${base.height}`} preserveAspectRatio="xMidYMid meet">
+        <svg
+          viewBox={`${base.x} ${base.y} ${base.width} ${base.height}`}
+          preserveAspectRatio="xMidYMid meet"
+          onPointerDown={handleMinimapDown}
+          onPointerMove={handleMinimapMove}
+          onPointerUp={handleMinimapUp}
+          onPointerCancel={handleMinimapUp}
+        >
           {regions.map((region) => (
             <path key={`mini-${region.id}`} d={region.path} className="minimap-shape" />
           ))}

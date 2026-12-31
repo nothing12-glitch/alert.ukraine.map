@@ -2843,6 +2843,7 @@ function App() {
               pulse={replay || mapMode !== 'fill' ? { token: pulse.token, items: [] } : pulse}
               dotMode={mapMode === 'dots' && !replay}
               heatMode={mapMode === 'heat' && !replay}
+              dark={theme === 'dark'}
               scores={dangerById}
               onSelect={setSelectedId}
               onFocusRegion={focusRegion}

@@ -98,11 +98,13 @@ function distance(a: { x: number; y: number }, b: { x: number; y: number }) {
 }
 
 // Теплова заливка: спокій → жовтий на середині шкали → гарячий червоний.
-export function heatFill(score: number): string {
+// Світла палітра починається від майже білого; темна — від кольору спокою
+// темної теми, інакше спокійні області на темній мапі світліли за фон.
+export function heatFill(score: number, dark = false): string {
   const value = Math.min(100, Math.max(0, score))
-  const cold = [231, 238, 233]
-  const mid = [244, 185, 66]
-  const hot = [200, 50, 43]
+  const cold = dark ? [28, 46, 40] : [231, 238, 233]
+  const mid = dark ? [229, 178, 60] : [244, 185, 66]
+  const hot = dark ? [217, 77, 61] : [200, 50, 43]
   const from = value <= 50 ? cold : mid
   const to = value <= 50 ? mid : hot
   const k = value <= 50 ? value / 50 : (value - 50) / 50
